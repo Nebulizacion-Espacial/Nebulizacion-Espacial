@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="fumigadores-jefe.css">
+<link rel="stylesheet" href="produccion.css">
 <style>
   #tablaRegistros .col-sel { width: 34px; text-align: center; padding-left: 6px; padding-right: 6px; }
   #tablaRegistros .col-sel input { width: 18px; height: 18px; cursor: pointer; accent-color: #2f7d4f; }
@@ -45,6 +46,7 @@
       <button class="pestana" data-vista="registros" role="tab">Registros</button>
       <button class="pestana" data-vista="formulario" role="tab" id="tabForm">Nuevo registro</button>
       <button class="pestana" data-vista="fumigadores" role="tab">Fumigadores <b id="badgeFum" class="badge-fum" hidden></b></button>
+      <button class="pestana" data-vista="produccion" role="tab">Producci&#243;n</button>
     </nav>
     <button id="btnSalir" class="btn btn-claro">Salir</button>
   </header>
@@ -285,6 +287,68 @@
     </section>
   </main>
 
+  <!-- PRODUCCIÓN POR FUMIGADOR (planillas Formato 11 de Aedes360 + planillas aprobadas del sistema) -->
+  <main id="vista-produccion" class="vista" hidden>
+    <section class="bloque pr-cab">
+      <div>
+        <h2>Producci&#243;n por fumigador</h2>
+        <p class="nota">Sube los Excel <b>Formato 11</b> que descargas de Aedes360 (puedes elegir varios a la vez). Si subes el mismo archivo dos veces no se duplica, y las filas repetidas por Aedes360 se cuentan una sola vez.</p>
+      </div>
+      <div class="acciones">
+        <label class="btn btn-primario" for="prArchivos">Subir Excel de Aedes360</label>
+        <input type="file" id="prArchivos" accept=".xlsx,.xls" multiple hidden>
+        <button type="button" class="btn btn-claro" id="prDescargar">Descargar Excel</button>
+        <button type="button" class="btn btn-claro btn-mini" id="prActualizar">&#8635; Actualizar</button>
+      </div>
+    </section>
+    <p class="nota" id="prSinRed" hidden>&#128244; Esta secci&#243;n necesita internet.</p>
+
+    <section class="filtros">
+      <div><label for="prDesde">Desde</label><input type="date" id="prDesde"></div>
+      <div><label for="prHasta">Hasta</label><input type="date" id="prHasta"></div>
+      <div><label for="prLocalidad">Localidad</label><select id="prLocalidad"></select></div>
+      <div><label for="prSector">Sector</label><select id="prSector"></select></div>
+      <div><label for="prVuelta">Vuelta</label><select id="prVuelta"></select></div>
+      <div><label for="prTurno">Turno</label><select id="prTurno"></select></div>
+      <div><label for="prFumigador">Nebulizador</label><select id="prFumigador"></select></div>
+      <div><label for="prOrigen">Origen</label><select id="prOrigen"><option value="">Todos</option><option value="AEDES360">Aedes360</option><option value="SISTEMA">Este sistema</option></select></div>
+      <div class="filtros-botones"><button id="prLimpiar" class="btn btn-claro">Limpiar filtros</button></div>
+    </section>
+
+    <section class="indicadores" id="prTarjetas"></section>
+
+    <section class="bloque">
+      <div class="bloque-cab"><h2>Resumen por fumigador</h2><span class="nota">Clic en un nombre para ver solo a esa persona</span></div>
+      <div class="tabla-envoltura"><table id="prTablaResumen"></table></div>
+    </section>
+
+    <section class="bloque">
+      <div class="bloque-cab"><h2>Detalle por fecha, turno, localidad, sector y vuelta</h2>
+        <label class="check"><input type="checkbox" id="prAgruparFecha"> Agrupar por d&#237;a (ver todos los fumigadores de cada d&#237;a)</label>
+      </div>
+      <div class="tabla-envoltura"><table id="prTablaDetalle"></table></div>
+    </section>
+
+    <section class="bloque">
+      <div class="bloque-cab"><h2>Planillas cargadas</h2>
+        <div class="acciones"><label class="check"><input type="checkbox" id="prSoloObs"> Solo con observaciones</label></div>
+      </div>
+      <div class="tabla-envoltura"><table id="prTablaFilas"></table></div>
+    </section>
+  </main>
+
+  <!-- Vista previa de lo que se va a subir de Aedes360 -->
+  <div id="prModal" class="modal" hidden>
+    <div class="modal-caja">
+      <div class="modal-cab"><h2>Revisar antes de guardar</h2><button class="btn btn-claro btn-mini" id="prCerrarModal">Cerrar</button></div>
+      <div id="prPrevia"></div>
+      <div class="botones">
+        <button type="button" class="btn btn-claro" id="prCancelar">Cancelar</button>
+        <button type="button" class="btn btn-primario" id="prGuardar">Guardar en el sistema</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Detalle de planilla (casa por casa, imprimible) -->
   <div id="modalPlanilla" class="modal" hidden>
     <div class="modal-caja">
@@ -307,5 +371,6 @@
 <script src="config.js"></script>
 <script src="script.js"></script>
 <script src="fumigadores-jefe.js"></script>
+<script src="produccion.js"></script>
 </body>
 </html>

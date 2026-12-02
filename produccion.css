@@ -1,0 +1,14 @@
+/* Nebulización espacial 2026 - pestaña Producción por fumigador */
+.pr-cab{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.pr-cab h2{color:var(--selva)}
+.pr-cab .nota{margin:4px 0 0;max-width:720px}
+.pr-nombre{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--selva);cursor:pointer;text-align:left}
+.pr-nombre:hover{text-decoration:underline;color:var(--hoja)}
+tr.pr-sub td{background:var(--hoja-clara);font-weight:700}
+tr.pr-gris td{color:#8a9a92}
+.pr-obs{font-size:12px;color:var(--gris);min-width:180px}
+.pr-est{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.pr-est.nueva{background:var(--hoja);color:#fff}
+.pr-est.ya{background:#dce8f7;color:#1d4f8a}
+.pr-est.rep{background:#fbe1dd;color:var(--rojo)}
+#prModal .modal-caja{max-width:1200px}

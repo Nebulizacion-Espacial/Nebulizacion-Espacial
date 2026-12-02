@@ -5,6 +5,7 @@ ARCHIVOS
   index.html, dashboard.html, script.js, style.css, presentacion.css -> sistema del jefe
   fumigador.html, fumigador.js, fumigador.css                       -> pagina del FUMIGADOR (celular)
   fumigadores-jefe.js, fumigadores-jefe.css                         -> pestana "Fumigadores" del jefe
+  produccion.js, produccion.css                                     -> pestana "Produccion" (Excel de Aedes360)
   config.js  -> AQUI va la URL /exec (la usan el jefe y los fumigadores)
   sw.js      -> permite abrir las paginas sin internet
   Codigo.gs  -> backend (Google Apps Script)
@@ -14,7 +15,7 @@ ARCHIVOS
   a) En Google Drive crea una hoja de calculo nueva: "BD Nebulizacion Espacial".
   b) Extensiones > Apps Script. Borra lo que haya, pega todo Codigo.gs y guarda.
   c) Elige la funcion "instalar" y pulsa Ejecutar (acepta los permisos).
-     Se crean las hojas REGISTROS, CONFIG, FUMIGADORES, TAREAS, PLANILLAS y VIVIENDAS.
+     Se crean las hojas REGISTROS, CONFIG, FUMIGADORES, TAREAS, PLANILLAS, VIVIENDAS y PRODUCCION.
   d) En la hoja CONFIG cambia la CLAVE (contrasena por defecto: nebulizacion2026).
      Ahi tambien estan las tasas de gasto por vivienda programada.
   e) Implementar > Nueva implementacion > tipo Aplicacion web
@@ -61,6 +62,20 @@ ARCHIVOS
      Desde ahi ya sale en el Panel y en el consolidado descargado.
   Si corriges una planilla devuelta y la vuelves a aprobar, se ACTUALIZA la misma fila (no se duplica).
   La hoja VIVIENDAS guarda el detalle casa por casa de lo aprobado.
+
+6. PRODUCCION POR FUMIGADOR (Aedes360) (NUEVO)
+  En dashboard.html, pestana "Produccion":
+  a) Pulsa "Subir Excel de Aedes360" y elige los Excel Formato 11 (puedes marcar varios a la vez).
+  b) Sale una vista previa: filas nuevas, las que ya estaban cargadas y las repetidas por Aedes360
+     (esas se omiten). Pulsa "Guardar". Se guardan en la hoja PRODUCCION.
+     Si subes el mismo archivo otra vez, no se duplica.
+  c) Ves el resumen por fumigador (dias, turnos, viviendas, nebulizadas por dia, mezcla y gasolina),
+     el detalle por fecha, turno, localidad, sector y vuelta, y las planillas cargadas.
+     Filtros: fechas, localidad, sector, vuelta, turno, nebulizador y origen.
+  d) Si Aedes360 dejo una fila sin nebulizador (sale en amarillo), pulsa "Corregir" y escribe el nombre.
+  e) "Descargar Excel" baja el resumen, el detalle por fumigador, el detalle por dia y las planillas.
+  Tambien se suman las planillas APROBADAS del modulo de fumigadores (origen "Este sistema").
+  Si una misma jornada esta en Aedes360 y en el sistema, filtra por Origen para no contarla dos veces.
 
 SI CAMBIAS Codigo.gs
   Pegalo en Apps Script, ejecuta "instalar" y en Implementar > Administrar
