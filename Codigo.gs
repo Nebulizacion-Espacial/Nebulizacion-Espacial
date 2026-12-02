@@ -76,6 +76,7 @@ function doPost(e) {
     if (String(p.accion || '').indexOf('fum') === 0) return json(rutaFumigador(p)); // fumigadores (su propia sesion)
     if (!sesionValida(p.token)) return json({ ok: false, error: 'SESION' });
     if (String(p.accion || '').indexOf('jf') === 0) return json(rutaJefe(p));      // jefe: fumigadores, tareas y planillas
+    if (String(p.accion || '').indexOf('pr') === 0) return json(rutaProduccion(p)); // produccion por fumigador (Aedes360)
     switch (p.accion) {
       case 'listar': return json(listar());
       case 'guardar': return json(conBloqueo(function () { return guardar(p.registro); }));
@@ -288,7 +289,7 @@ var CONDICIONES = ['NEB_FRIO', 'NEB_CALIENTE', 'CERRADA', 'RENUENTE', 'DESHABITA
 var MAX_VIVIENDAS = 400;
 
 function instalarFumigadores() {
-  [[HOJA_FUM, COLS_FUM], [HOJA_TAR, COLS_TAR], [HOJA_PLA, COLS_PLA], [HOJA_VIV, COLS_VIV]].forEach(function (x) {
+  [[HOJA_FUM, COLS_FUM], [HOJA_TAR, COLS_TAR], [HOJA_PLA, COLS_PLA], [HOJA_VIV, COLS_VIV], [HOJA_PROD, COLS_PROD]].forEach(function (x) {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var h = ss.getSheetByName(x[0]) || ss.insertSheet(x[0]);
     if (h.getMaxColumns() < x[1].length) h.insertColumnsAfter(h.getMaxColumns(), x[1].length - h.getMaxColumns());
@@ -661,4 +662,119 @@ function escribirDetalleViviendas(t, planillas) {
     });
   });
   if (nuevas.length) h.getRange(h.getLastRow() + 1, 1, nuevas.length, COLS_VIV.length).setValues(nuevas);
+}
+
+
+/* =====================================================================
+   PRODUCCIÓN POR FUMIGADOR (planillas "Formato 11" exportadas de Aedes360)
+   - El jefe sube los Excel desde la pestaña Producción; aquí se guardan en la hoja PRODUCCION
+     (una fila por nebulizador y planilla).
+   - El ID es una huella del contenido: si se sube dos veces el mismo archivo no se duplica,
+     y las filas repetidas dentro de un archivo (falla de Aedes360) se guardan una sola vez.
+   - prListar también devuelve las planillas APROBADAS del módulo de fumigadores (origen SISTEMA).
+   ===================================================================== */
+var HOJA_PROD = 'PRODUCCION';
+var COLS_PROD = ['ID', 'ORIGEN', 'FECHA', 'TURNO', 'LOCALIDAD', 'SECTOR', 'VUELTA', 'MOTIVO', 'INSECTICIDA',
+  'NEBULIZADOR', 'REGISTRADOR', 'EQUIPO', 'TIPO', 'MANZANAS', 'PISOS', 'RESIDENTES',
+  'NEBULIZADAS', 'CERRADAS', 'RENUENTES', 'DESHABITADAS', 'MEZCLA_L', 'GASOLINA_L',
+  'OBSERVACIONES', 'ARCHIVO', 'CREADO', 'MODIFICADO'];
+var NUM_PROD = ['MANZANAS', 'PISOS', 'RESIDENTES', 'NEBULIZADAS', 'CERRADAS', 'RENUENTES', 'DESHABITADAS', 'MEZCLA_L', 'GASOLINA_L'];
+// Campos que forman la huella (no incluye N° de fila, archivo ni observaciones)
+var HUELLA_PROD = ['FECHA', 'TURNO', 'LOCALIDAD', 'SECTOR', 'VUELTA', 'NEBULIZADOR', 'REGISTRADOR', 'EQUIPO', 'TIPO',
+  'MANZANAS', 'NEBULIZADAS', 'CERRADAS', 'RENUENTES', 'DESHABITADAS', 'MEZCLA_L', 'GASOLINA_L'];
+
+function rutaProduccion(p) {
+  switch (p.accion) {
+    case 'prListar': return prListar();
+    case 'prImportar': return conBloqueo(function () { return prImportar(p.filas || []); });
+    case 'prEditar': return conBloqueo(function () { return prEditar(p.id, p.cambios || {}); });
+    case 'prEliminar': return conBloqueo(function () { return prEliminar(p.ids || []); });
+    default: return { ok: false, error: 'Acción no reconocida: ' + p.accion };
+  }
+}
+
+function prNombre(v) {
+  return String(v || '').toUpperCase().replace(/[^A-ZÁÉÍÓÚÜÑ ]/g, '').replace(/\s+/g, ' ').trim();
+}
+function prNum(v) {
+  if (v === '' || v === null || v === undefined) return '';
+  var x = Number(String(v).replace(',', '.'));
+  return isFinite(x) ? x : '';
+}
+function prLimpiar(r) {
+  var o = {};
+  COLS_PROD.forEach(function (c) {
+    if (NUM_PROD.indexOf(c) >= 0) o[c] = prNum(r[c]);
+    else o[c] = txtF(r[c], c === 'OBSERVACIONES' ? 300 : 150);
+  });
+  o.NEBULIZADOR = prNombre(o.NEBULIZADOR);
+  o.REGISTRADOR = prNombre(o.REGISTRADOR);
+  ['TURNO', 'LOCALIDAD', 'SECTOR', 'VUELTA', 'MOTIVO', 'INSECTICIDA', 'TIPO', 'EQUIPO'].forEach(function (c) { o[c] = o[c].toUpperCase(); });
+  o.ORIGEN = o.ORIGEN || 'AEDES360';
+  return o;
+}
+function prHuella(o) {
+  var s = HUELLA_PROD.map(function (c) { return String(o[c] === undefined ? '' : o[c]); }).join('|');
+  var b = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, s, Utilities.Charset.UTF_8);
+  return 'A' + b.map(function (x) { return ('0' + (x & 255).toString(16)).slice(-2); }).join('').slice(0, 20);
+}
+
+function prListar() {
+  var filas = leerTabla(HOJA_PROD, COLS_PROD).map(function (r) {
+    var o = sinFila(r); NUM_PROD.forEach(function (c) { o[c] = prNum(o[c]); }); return o;
+  });
+  // Planillas aprobadas del módulo de fumigadores del sistema
+  var tareas = {};
+  leerTabla(HOJA_TAR, COLS_TAR).forEach(function (t) { tareas[t.ID] = t; });
+  leerTabla(HOJA_PLA, COLS_PLA).forEach(function (pl) {
+    if (pl.ESTADO !== 'APROBADA') return;
+    var t = tareas[pl.TAREA_ID] || {};
+    filas.push({
+      ID: 'S' + pl.ID, ORIGEN: 'SISTEMA', FECHA: t.FECHA || '', TURNO: '', LOCALIDAD: t.DISTRITO || '', SECTOR: t.ZONA || '',
+      VUELTA: t.VUELTA || '', MOTIVO: t.MOTIVO || '', INSECTICIDA: (pl.INSECTICIDA || '') + (pl.CONCENTRACION ? ' ' + pl.CONCENTRACION : ''),
+      NEBULIZADOR: prNombre(pl.NEBULIZADOR || pl.FUMIGADOR_2), REGISTRADOR: prNombre(pl.FUMIGADOR), EQUIPO: '', TIPO: '',
+      MANZANAS: prNum(pl.MANZANAS), PISOS: '', RESIDENTES: prNum(pl.RESIDENTES),
+      NEBULIZADAS: (Number(pl.NEB_FRIO) || 0) + (Number(pl.NEB_CALIENTE) || 0), CERRADAS: prNum(pl.CERRADAS),
+      RENUENTES: prNum(pl.RENUENTES), DESHABITADAS: prNum(pl.DESHABITADAS), MEZCLA_L: '', GASOLINA_L: '',
+      OBSERVACIONES: 'Planilla aprobada en el sistema', ARCHIVO: '', CREADO: pl.CREADO, MODIFICADO: pl.MODIFICADO
+    });
+  });
+  return { ok: true, filas: filas };
+}
+
+function prImportar(lista) {
+  var h = hojaF(HOJA_PROD);
+  var hay = {};
+  leerTabla(HOJA_PROD, COLS_PROD).forEach(function (r) { hay[r.ID] = 1; });
+  var nuevas = [], omitidos = 0, invalidos = 0;
+  lista.forEach(function (r) {
+    var o = prLimpiar(r);
+    if (!o.FECHA || !/^\d{4}-\d{2}-\d{2}$/.test(o.FECHA)) { invalidos++; return; }
+    o.ID = prHuella(o);
+    if (hay[o.ID]) { omitidos++; return; }
+    hay[o.ID] = 1;
+    o.CREADO = ahora(); o.MODIFICADO = '';
+    nuevas.push(COLS_PROD.map(function (c) { return o[c] === undefined || o[c] === null ? '' : String(o[c]); }));
+  });
+  if (nuevas.length) h.getRange(h.getLastRow() + 1, 1, nuevas.length, COLS_PROD.length).setValues(nuevas);
+  return { ok: true, importados: nuevas.length, omitidos: omitidos, invalidos: invalidos };
+}
+
+/* Corrige el nebulizador o registrador de una fila (por ejemplo, cuando Aedes360 lo dejó vacío) */
+function prEditar(id, cambios) {
+  var r = leerTabla(HOJA_PROD, COLS_PROD).filter(function (x) { return x.ID === id; })[0];
+  if (!r) return { ok: false, error: 'No se encontró la fila (las planillas del sistema se corrigen en la pestaña Fumigadores).' };
+  if (cambios.NEBULIZADOR !== undefined) r.NEBULIZADOR = prNombre(cambios.NEBULIZADOR);
+  if (cambios.REGISTRADOR !== undefined) r.REGISTRADOR = prNombre(cambios.REGISTRADOR);
+  if (cambios.OBSERVACIONES !== undefined) r.OBSERVACIONES = txtF(cambios.OBSERVACIONES, 300);
+  r.MODIFICADO = ahora();
+  escribirFila(HOJA_PROD, COLS_PROD, r);
+  return { ok: true, fila: sinFila(r) };
+}
+
+function prEliminar(ids) {
+  var buscar = {}; ids.forEach(function (id) { buscar[String(id)] = 1; });
+  var filas = leerTabla(HOJA_PROD, COLS_PROD).filter(function (r) { return buscar[r.ID]; }).map(function (r) { return r._fila; });
+  if (filas.length) borrarFilas(HOJA_PROD, filas);
+  return { ok: true, eliminados: filas.length };
 }

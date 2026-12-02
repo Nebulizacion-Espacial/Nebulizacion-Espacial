@@ -1,14 +1,42 @@
 /* Nebulización espacial 2026 - pestaña Producción por fumigador */
-.pr-cab{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
-.pr-cab h2{color:var(--selva)}
-.pr-cab .nota{margin:4px 0 0;max-width:720px}
+.pr-barra{gap:6px}
+.pr-botones{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pr-filtros{padding:10px 12px;gap:8px 10px;margin-bottom:12px}
+.pr-filtros>div{min-width:110px}
+.pr-filtros input,.pr-filtros select{padding:5px 7px;font-size:14px}
+.pr-filtros label{font-size:12px}
+
+.pr-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.pr-kpi{background:#fff;border:1px solid var(--borde);border-left:4px solid var(--hoja);border-radius:6px;padding:8px 12px}
+.pr-kpi b{display:block;font-family:"Barlow Condensed",Arial Narrow,sans-serif;font-size:28px;line-height:1.1;color:var(--selva)}
+.pr-kpi span{font-size:13px;color:var(--gris)}
+.pr-kpi.dest{background:var(--selva);border-left-color:var(--ambar)}
+.pr-kpi.dest b{color:#fff}.pr-kpi.dest span{color:#cfe3d6}
+
+.pr-tabla{font-size:13.5px}
+.pr-tabla th,.pr-tabla td{padding:5px 7px}
+.pr-tabla .sec{color:var(--gris);font-size:12px}
 .pr-nombre{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--selva);cursor:pointer;text-align:left}
 .pr-nombre:hover{text-decoration:underline;color:var(--hoja)}
-tr.pr-sub td{background:var(--hoja-clara);font-weight:700}
+.pr-barra-neb{display:inline-block;height:8px;border-radius:4px;background:var(--hoja);vertical-align:middle;margin-left:6px;opacity:.75}
+
+tr.pr-grupo td{background:var(--hoja-clara);font-weight:700;cursor:pointer}
+tr.pr-grupo:hover td{background:#cfe5d6}
+tr.pr-grupo .flecha{display:inline-block;width:14px;transition:transform .15s}
+tr.pr-grupo.abierto .flecha{transform:rotate(90deg)}
+tr.pr-hijo td:first-child{padding-left:26px}
+
+.pr-seg{display:inline-flex;border:1px solid var(--borde);border-radius:999px;overflow:hidden}
+.pr-seg button{border:0;background:#fff;padding:6px 14px;font-weight:700;color:var(--selva);cursor:pointer}
+.pr-seg button.activa{background:var(--selva);color:#fff}
+
 tr.pr-gris td{color:#8a9a92}
-.pr-obs{font-size:12px;color:var(--gris);min-width:180px}
+.pr-obs{font-size:12px;color:var(--gris);min-width:160px}
+.pr-aviso{display:inline-block;background:var(--ambar);color:var(--tinta);font-size:11px;font-weight:700;border-radius:4px;padding:0 6px;cursor:help}
+.pr-org{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:0 5px;background:#dce8f7;color:#1d4f8a}
 .pr-est{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
 .pr-est.nueva{background:var(--hoja);color:#fff}
 .pr-est.ya{background:#dce8f7;color:#1d4f8a}
 .pr-est.rep{background:#fbe1dd;color:var(--rojo)}
 #prModal .modal-caja{max-width:1200px}
+@media (max-width:700px){.pr-botones{margin-left:0;width:100%}}

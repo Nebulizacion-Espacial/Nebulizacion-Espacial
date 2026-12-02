@@ -289,21 +289,20 @@
 
   <!-- PRODUCCIÓN POR FUMIGADOR (planillas Formato 11 de Aedes360 + planillas aprobadas del sistema) -->
   <main id="vista-produccion" class="vista" hidden>
-    <section class="bloque pr-cab">
-      <div>
-        <h2>Producci&#243;n por fumigador</h2>
-        <p class="nota">Sube los Excel <b>Formato 11</b> que descargas de Aedes360 (puedes elegir varios a la vez). Si subes el mismo archivo dos veces no se duplica, y las filas repetidas por Aedes360 se cuentan una sola vez.</p>
-      </div>
-      <div class="acciones">
-        <label class="btn btn-primario" for="prArchivos">Subir Excel de Aedes360</label>
+    <nav class="sub-pestanas pr-barra" id="prSubs">
+      <button class="sub activa" data-prsub="resumen">Resumen</button>
+      <button class="sub" data-prsub="detalle">Detalle</button>
+      <button class="sub" data-prsub="planillas">Planillas <b id="prCuentaObs"></b></button>
+      <span class="pr-botones">
+        <label class="btn btn-primario btn-mini" for="prArchivos" title="Excel Formato 11 de Aedes360 (puedes elegir varios). No se duplican.">&#8679; Subir Excel de Aedes360</label>
         <input type="file" id="prArchivos" accept=".xlsx,.xls" multiple hidden>
-        <button type="button" class="btn btn-claro" id="prDescargar">Descargar Excel</button>
-        <button type="button" class="btn btn-claro btn-mini" id="prActualizar">&#8635; Actualizar</button>
-      </div>
-    </section>
+        <button type="button" class="btn btn-claro btn-mini" id="prDescargar">&#8681; Descargar Excel</button>
+        <button type="button" class="btn btn-claro btn-mini" id="prActualizar" title="Actualizar">&#8635;</button>
+      </span>
+    </nav>
     <p class="nota" id="prSinRed" hidden>&#128244; Esta secci&#243;n necesita internet.</p>
 
-    <section class="filtros">
+    <section class="filtros pr-filtros">
       <div><label for="prDesde">Desde</label><input type="date" id="prDesde"></div>
       <div><label for="prHasta">Hasta</label><input type="date" id="prHasta"></div>
       <div><label for="prLocalidad">Localidad</label><select id="prLocalidad"></select></div>
@@ -312,28 +311,39 @@
       <div><label for="prTurno">Turno</label><select id="prTurno"></select></div>
       <div><label for="prFumigador">Nebulizador</label><select id="prFumigador"></select></div>
       <div><label for="prOrigen">Origen</label><select id="prOrigen"><option value="">Todos</option><option value="AEDES360">Aedes360</option><option value="SISTEMA">Este sistema</option></select></div>
-      <div class="filtros-botones"><button id="prLimpiar" class="btn btn-claro">Limpiar filtros</button></div>
+      <div class="filtros-botones"><button id="prLimpiar" class="btn btn-claro btn-mini">Limpiar</button></div>
     </section>
 
-    <section class="indicadores" id="prTarjetas"></section>
-
-    <section class="bloque">
-      <div class="bloque-cab"><h2>Resumen por fumigador</h2><span class="nota">Clic en un nombre para ver solo a esa persona</span></div>
-      <div class="tabla-envoltura"><table id="prTablaResumen"></table></div>
+    <section id="prsub-resumen">
+      <section class="pr-kpis" id="prTarjetas"></section>
+      <section class="bloque">
+        <div class="bloque-cab"><h2>Producci&#243;n por fumigador</h2><span class="nota">Clic en un nombre para ver su detalle</span></div>
+        <div class="tabla-envoltura"><table id="prTablaResumen" class="pr-tabla"></table></div>
+      </section>
     </section>
 
-    <section class="bloque">
-      <div class="bloque-cab"><h2>Detalle por fecha, turno, localidad, sector y vuelta</h2>
-        <label class="check"><input type="checkbox" id="prAgruparFecha"> Agrupar por d&#237;a (ver todos los fumigadores de cada d&#237;a)</label>
-      </div>
-      <div class="tabla-envoltura"><table id="prTablaDetalle"></table></div>
+    <section id="prsub-detalle" hidden>
+      <section class="bloque">
+        <div class="bloque-cab">
+          <div class="pr-seg" id="prModo">
+            <button class="activa" data-modo="fum">Por fumigador</button><button data-modo="dia">Por d&#237;a</button>
+          </div>
+          <div class="acciones">
+            <button type="button" class="btn btn-claro btn-mini" id="prAbrirTodo">Abrir todo</button>
+            <button type="button" class="btn btn-claro btn-mini" id="prCerrarTodo">Cerrar todo</button>
+          </div>
+        </div>
+        <div class="tabla-envoltura"><table id="prTablaDetalle" class="pr-tabla"></table></div>
+      </section>
     </section>
 
-    <section class="bloque">
-      <div class="bloque-cab"><h2>Planillas cargadas</h2>
-        <div class="acciones"><label class="check"><input type="checkbox" id="prSoloObs"> Solo con observaciones</label></div>
-      </div>
-      <div class="tabla-envoltura"><table id="prTablaFilas"></table></div>
+    <section id="prsub-planillas" hidden>
+      <section class="bloque">
+        <div class="bloque-cab"><h2>Planillas cargadas</h2>
+          <label class="check"><input type="checkbox" id="prSoloObs"> Solo las que tienen avisos</label>
+        </div>
+        <div class="tabla-envoltura"><table id="prTablaFilas" class="pr-tabla"></table></div>
+      </section>
     </section>
   </main>
 
