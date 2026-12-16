@@ -50,5 +50,7 @@ tr.pr-gris td{color:#8a9a92}
 .pc-pro{min-width:70px;max-width:90px;text-align:right}
 .pc-zona{min-width:160px}
 .pc-tabla td:nth-child(4){white-space:nowrap}
+.pc-in::placeholder{color:#b8c2bd;font-style:italic}
+.pc-in.pc-falta{border:2px solid var(--rojo);background:#fdecea}
 .pc-mal{color:var(--rojo);font-weight:700}
 .pc-aviso .pr-est{display:inline-block;max-width:220px;white-space:normal;line-height:1.25}

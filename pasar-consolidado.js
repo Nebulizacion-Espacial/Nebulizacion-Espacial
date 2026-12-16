@@ -137,9 +137,9 @@ function pcPintar() {
           '<td>' + fechaCorta(g.ini).slice(0, 5) + (g.fin !== g.ini ? ' al ' + fechaCorta(g.fin).slice(0, 5) : '') + '<br><small>' + g.nDias + ' d\u00eda' + (g.nDias === 1 ? '' : 's') + ' \u00b7 ' + g.n + ' planilla' + (g.n === 1 ? '' : 's') + '</small></td>' +
           '<td class="num">' + fmt(g.neb) + '</td><td class="num">' + fmt(g.cer) + '</td><td class="num">' + fmt(g.ren) + '</td><td class="num">' + fmt(g.desh) + '</td>' +
           '<td><input class="pc-in pc-dis" list="pcLDis" value="' + esc(p.DISTRITO) + '"></td>' +
-          '<td><input class="pc-in pc-eess" list="pcLEess" value="' + esc(p.ESTABLECIMIENTO) + '" placeholder="Ej. C.S MORALES"></td>' +
+          '<td><input class="pc-in pc-eess" list="pcLEess" value="' + esc(p.ESTABLECIMIENTO) + '" placeholder="Escribe el EESS"></td>' +
           '<td><input class="pc-in pc-zona" value="' + esc(p.ZONA) + '"></td>' +
-          '<td class="num"><input class="pc-in pc-pro" type="number" min="1" step="1" value="' + esc(p.VIV_PRO) + '"></td>' +
+          '<td class="num"><input class="pc-in pc-pro" type="number" min="1" step="1" placeholder="N\u00b0" value="' + esc(p.VIV_PRO) + '"></td>' +
           '<td class="num pc-pct"></td><td class="pc-aviso">' + avisos.join(' ') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
@@ -167,6 +167,7 @@ function pcContar() {
    las programadas, a las otras vueltas del mismo sector que esten vacias. */
 function pcAlEscribir(e) {
   var inp = e.target; if (!inp.classList.contains('pc-in')) return;
+  if (inp.value) inp.classList.remove('pc-falta');
   var tr = inp.closest('tr'), g = pcFila(tr);
   document.querySelectorAll('#pcContenido tr[data-i]').forEach(function (o) {
     if (o === tr) return;
@@ -174,9 +175,10 @@ function pcAlEscribir(e) {
     if (h.LOCALIDAD !== g.LOCALIDAD) return;
     if (inp.classList.contains('pc-dis')) o.querySelector('.pc-dis').value = inp.value;
     if (inp.classList.contains('pc-eess')) o.querySelector('.pc-eess').value = inp.value;
+    if (inp.value) ['.pc-dis', '.pc-eess'].forEach(function (c) { if (inp.classList.contains(c.slice(1))) o.querySelector(c).classList.remove('pc-falta'); });
     if (h.SECTOR === g.SECTOR) {
       if (inp.classList.contains('pc-zona')) o.querySelector('.pc-zona').value = inp.value;
-      if (inp.classList.contains('pc-pro') && e.type === 'change' && !o.querySelector('.pc-pro').value) { o.querySelector('.pc-pro').value = inp.value; pcPintarPct(o); }
+      if (inp.classList.contains('pc-pro') && e.type === 'change' && !o.querySelector('.pc-pro').value) { o.querySelector('.pc-pro').value = inp.value; o.querySelector('.pc-pro').classList.remove('pc-falta'); pcPintarPct(o); }
     }
   });
   if (inp.classList.contains('pc-pro')) pcPintarPct(tr);
@@ -193,12 +195,18 @@ async function pcGuardar() {
   if (!navigator.onLine) { avisar('Para pasar al consolidado necesitas internet.', true); return; }
   var filas = Array.prototype.slice.call(document.querySelectorAll('#pcContenido tr[data-i]')).filter(function (tr) { return tr.querySelector('.pc-sel').checked; });
   var faltan = [], nuevos = [], cambios = [], mapa = pcLeerMapa();
+  document.querySelectorAll('#pcContenido .pc-falta').forEach(function (x) { x.classList.remove('pc-falta'); });
   filas.forEach(function (tr) {
     var g = pcFila(tr), p = g.prop;
     var dis = normTxt(tr.querySelector('.pc-dis').value), ee = normTxt(tr.querySelector('.pc-eess').value);
     var zona = normTxt(tr.querySelector('.pc-zona').value) || g.SECTOR, pro = Math.round(n(tr.querySelector('.pc-pro').value));
     var nombre = g.LOCALIDAD + ' ' + g.SECTOR + ' vuelta ' + g.VUELTA;
-    if (!dis || !ee || pro <= 0) { faltan.push(nombre + ' (' + [!dis ? 'distrito' : '', !ee ? 'establecimiento' : '', pro <= 0 ? 'programadas' : ''].filter(String).join(', ') + ')'); return; }
+    if (!dis || !ee || pro <= 0) {
+      if (!dis) tr.querySelector('.pc-dis').classList.add('pc-falta');
+      if (!ee) tr.querySelector('.pc-eess').classList.add('pc-falta');
+      if (pro <= 0) tr.querySelector('.pc-pro').classList.add('pc-falta');
+      faltan.push(tr); return;
+    }
     var ex = p.exist || {};
     var obsPropias = String(ex.OBSERVACIONES || '').split('; ').filter(function (s) { return s && !/^AEDES360 F11/.test(s); });
     var obs = ['AEDES360 F11: ' + (g.motivo || 'SIN MOTIVO') + ', ' + g.n + ' planilla' + (g.n === 1 ? '' : 's') + ', mezcla ' + g.mez.toFixed(2) + ' L, gasolina ' + g.gas.toFixed(2) + ' L'].concat(obsPropias).join('; ');
@@ -218,7 +226,12 @@ async function pcGuardar() {
     m.PRO = m.PRO || {}; m.PRO[g.SECTOR] = pro;
     m.ZONAS = m.ZONAS || {}; m.ZONAS[g.SECTOR] = zona;
   });
-  if (faltan.length) { avisar('Completa: ' + faltan.join(' \u00b7 '), true); return; }
+  if (faltan.length) {
+    faltan[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
+    var primera = faltan[0].querySelector('.pc-falta'); if (primera) setTimeout(function () { primera.focus(); }, 300);
+    avisar('Faltan datos en ' + faltan.length + ' fila' + (faltan.length === 1 ? '' : 's') + ' (casillas en rojo): escribe el establecimiento y las viviendas programadas, o desmarca las filas que no quieres pasar.', true);
+    return;
+  }
   if (!nuevos.length && !cambios.length) return;
   cargando(true);
   try {
