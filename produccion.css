@@ -91,4 +91,4 @@ tr.pr-gris td{color:#8a9a92}
 .pg-datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
 .pg-datos label{display:block;font-size:13px;font-weight:600;margin-bottom:3px}
 .pg-datos input,.pg-datos select{width:100%;box-sizing:border-box;padding:6px;border:1px solid var(--borde);border-radius:5px;font:inherit}
-
+.va-gasto{display:block;margin-top:6px;font-size:13px;color:#5c4300;background:#fff7e0;border:1px solid #f0d48a;border-radius:6px;padding:4px 8px}

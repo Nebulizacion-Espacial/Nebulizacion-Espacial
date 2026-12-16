@@ -576,3 +576,44 @@ document.addEventListener('DOMContentLoaded', function () {
     if (b) registrarMotivo(+b.dataset.motivoPanel, b.dataset.v);
   });
 });
+
+
+/* =========================================================
+   7) GASTO AL EDITAR LAS PROGRAMADAS
+   Antes, al editar un registro el gasto (insecticida, petroleo, gasolina) quedaba fijo aunque se
+   cambiaran las programadas. Ahora: si el gasto guardado es el calculado con las tasas de CONFIG,
+   se recalcula solo; si fue escrito a mano (o viene del historico), no se toca y sale un aviso.
+   ========================================================= */
+function vaGastoEsCalculado(r) {
+  var pro = n(r.VIV_PRO), cfg = ESTADO.cfg;
+  var campos = ['INSECTICIDA_ML', 'INSECTICIDA_L', 'PETROLEO_GAL', 'GASOLINA_GAL'];
+  if (campos.every(function (c) { return r[c] === null || r[c] === '' || r[c] === undefined; })) return true;
+  if (!pro) return false;
+  var ml = pro * n(cfg.ML_INSECTICIDA_POR_VIV);
+  var esperado = { INSECTICIDA_ML: ml, INSECTICIDA_L: ml / 1000, PETROLEO_GAL: pro * n(cfg.GAL_PETROLEO_POR_VIV), GASOLINA_GAL: pro * n(cfg.GAL_GASOLINA_POR_VIV) };
+  return campos.every(function (c) {
+    if (r[c] === null || r[c] === '' || r[c] === undefined) return true;
+    return Math.abs(n(r[c]) - esperado[c]) <= Math.max(0.011, esperado[c] * 0.005);
+  });
+}
+function vaAvisoGasto(mostrar) {
+  var b = $('btnRecalcGasto'); if (!b) return;
+  var a = $('avisoGasto');
+  if (!a) { a = document.createElement('span'); a.id = 'avisoGasto'; a.className = 'va-gasto'; b.parentElement.appendChild(a); }
+  a.hidden = !mostrar;
+  a.textContent = mostrar ? 'Cambiaste las programadas: el gasto no se recalcul\u00f3 porque fue escrito a mano. Pulsa "Recalcular gasto" si quieres actualizarlo.' : '';
+}
+(function () {
+  var abrirAnt = abrirFormulario;
+  abrirFormulario = function (id) {
+    abrirAnt(id);
+    var r = id ? ESTADO.registros.filter(function (x) { return x.ID === id; })[0] : null;
+    if (r) ESTADO.gastoManual = !vaGastoEsCalculado(r);
+    vaAvisoGasto(false);
+  };
+})();
+document.addEventListener('DOMContentLoaded', function () {
+  if (!$('VIV_PRO')) return;
+  $('VIV_PRO').addEventListener('input', function () { vaAvisoGasto(!!ESTADO.editandoId && ESTADO.gastoManual); });
+  if ($('btnRecalcGasto')) $('btnRecalcGasto').addEventListener('click', function () { vaAvisoGasto(false); });
+});

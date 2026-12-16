@@ -80,6 +80,17 @@ function pcPrefijoSec(loc, sec) { return 'AED-' + pcCod(loc) + '-' + pcCod(sec) 
 function pcPropuesta(g, mapa) {
   var regs = ESTADO.registros;
   var exist = regs.filter(function (r) { return r.ID === g.ID; })[0] || null;
+  if (!exist) {
+    // Si despues se agrego un dia ANTERIOR de la misma vuelta, el codigo cambia: se busca la fila ya pasada
+    // de la misma localidad, sector y vuelta con fechas cercanas (como mucho DIAS_CORTE dias de diferencia)
+    var pref = pcPrefijoSec(g.LOCALIDAD, g.SECTOR) + pcCod(g.VUELTA) + '-';
+    exist = regs.filter(function (r) {
+      if (String(r.ID || '').indexOf(pref) !== 0 || !r.FECHA_INICIO) return false;
+      var fin = r.FECHA_TERMINO || r.FECHA_INICIO;
+      return diasEntre(fin, g.ini) <= DIAS_CORTE && diasEntre(g.fin, r.FECHA_INICIO) <= DIAS_CORTE;
+    })[0] || null;
+    if (exist) g.ID = exist.ID; // se actualiza esa misma fila
+  }
   var deLoc = regs.filter(function (r) { return String(r.ID || '').indexOf(pcPrefijoLoc(g.LOCALIDAD)) === 0; })[0] || null;
   var deSec = regs.filter(function (r) { return String(r.ID || '').indexOf(pcPrefijoSec(g.LOCALIDAD, g.SECTOR)) === 0 && n(r.VIV_PRO) > 0; })[0] || null;
   var m = mapa[g.LOCALIDAD] || {};

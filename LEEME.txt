@@ -145,3 +145,10 @@ SI CAMBIAS Codigo.gs
   Una pegada por intervencion. Lo que ya estaba (por Formato 11 o por otra pegada) no se duplica.
   Se guarda la hora en Observaciones. Lo que la ventana de Reportes no trae: registrador, equipo,
   manzanas y gasolina (si los necesitas, usa el Formato 11 de ese dia).
+
+11. CORRECCIONES (dic 2026)
+  - Al editar un registro y cambiar las programadas, el gasto (insecticida, petroleo, gasolina) se
+    recalcula solo si estaba calculado con las tasas de CONFIG. Si fue escrito a mano, no se toca
+    y sale un aviso para pulsar "Recalcular gasto".
+  - Pasar al consolidado: si despues llega un dia anterior de una vuelta ya pasada, se actualiza
+    la misma fila (antes podia crear otra).

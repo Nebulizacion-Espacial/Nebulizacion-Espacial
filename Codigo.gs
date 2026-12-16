@@ -21,7 +21,8 @@ var COLS = ['ID', 'PROVINCIA', 'DISTRITO', 'UNGETS', 'ESTABLECIMIENTO', 'ZONA', 
   'VIV_PRO', 'VIV_NEB', 'VIV_CER', 'VIV_REN', 'VIV_DESH', 'MZ_PRO', 'MZ_NEB',
   'EQ_PORT_FRIO', 'EQ_PORT_CALIENTE', 'EQ_PESADO_FRIO', 'EQ_PESADO_CALIENTE',
   'INSECTICIDA_ML', 'INSECTICIDA_L', 'PETROLEO_GAL', 'GASOLINA_GAL',
-  'FECHA_INICIO', 'FECHA_TERMINO', 'OBSERVACIONES', 'CREADO', 'MODIFICADO', 'TIPO'];
+  'FECHA_INICIO', 'FECHA_TERMINO', 'OBSERVACIONES', 'CREADO', 'MODIFICADO', 'TIPO',
+  'CONTROL_DE']; // CONTROL_DE (cerco, control de brote...) va al final para no mover columnas ya creadas
 // TIPO: vac\u00edo = d\u00eda de trabajo normal; NO_REALIZADA = vuelta que no se hizo (el motivo va en OBSERVACIONES)
 
 var NUMERICAS = ['VIV_PRO', 'VIV_NEB', 'VIV_CER', 'VIV_REN', 'VIV_DESH', 'MZ_PRO', 'MZ_NEB',
@@ -127,7 +128,13 @@ function sesionValida(token) {
 }
 
 /* ---------- Datos ---------- */
-function hojaReg() { return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(HOJA_REG); }
+function hojaReg() {
+  var h = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(HOJA_REG);
+  // Si la hoja es anterior a una columna nueva (ej. CONTROL_DE), se agrega sola
+  if (h && h.getMaxColumns() < COLS.length) h.insertColumnsAfter(h.getMaxColumns(), COLS.length - h.getMaxColumns());
+  if (h && !h.getRange(1, COLS.length).getValue()) h.getRange(1, COLS.length).setValue(COLS[COLS.length - 1]).setFontWeight('bold').setBackground('#1f4e3d').setFontColor('#ffffff');
+  return h;
+}
 
 function texto(v) {
   if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');
@@ -163,7 +170,7 @@ function limpiar(r) {
       o[c] = v === null || v === undefined ? '' : String(v).trim();
     }
   });
-  ['PROVINCIA', 'DISTRITO', 'UNGETS', 'ESTABLECIMIENTO', 'ZONA', 'VUELTA', 'TIPO'].forEach(function (c) { o[c] = o[c].toUpperCase(); });
+  ['PROVINCIA', 'DISTRITO', 'UNGETS', 'ESTABLECIMIENTO', 'ZONA', 'VUELTA', 'TIPO', 'CONTROL_DE'].forEach(function (c) { o[c] = o[c].toUpperCase(); });
   return o;
 }
 
@@ -264,11 +271,11 @@ function importar(lista) {
 
 
 /* =====================================================================
-   MÓDULO DE FUMIGADORES
+   M\u00d3DULO DE FUMIGADORES
    - El jefe crea TAREAS (zona, vuelta, viviendas programadas) y da de alta a los FUMIGADORES.
    - Cada fumigador entra con su usuario y PIN y llena su PLANILLA casa por casa
-     (igual que el formato físico de nebulización con equipo portátil).
-   - Al terminar la envía; el jefe la revisa y APRUEBA la tarea: ahí se crea
+     (igual que el formato f\u00edsico de nebulizaci\u00f3n con equipo port\u00e1til).
+   - Al terminar la env\u00eda; el jefe la revisa y APRUEBA la tarea: ah\u00ed se crea
      (o actualiza) la fila del consolidado en REGISTROS.
    ===================================================================== */
 var HOJA_FUM = 'FUMIGADORES', HOJA_TAR = 'TAREAS', HOJA_PLA = 'PLANILLAS', HOJA_VIV = 'VIVIENDAS';
@@ -284,7 +291,7 @@ var COLS_PLA = ['ID', 'TAREA_ID', 'FUMIGADOR_ID', 'FUMIGADOR', 'FUMIGADOR_2', 'I
 // NEBULIZADOR va al final para no mover columnas ya creadas. Las planillas antiguas lo tienen en FUMIGADOR_2.
 var COLS_VIV = ['PLANILLA_ID', 'TAREA_ID', 'FECHA', 'FUMIGADOR', 'ZONA', 'VUELTA', 'ORDEN', 'SECTOR', 'MANZANA',
   'DIRECCION', 'RESIDENTES', 'CONDICION', 'HORA'];
-// Condición de cada vivienda (columnas del formato físico + renuente, que pide el consolidado)
+// Condici\u00f3n de cada vivienda (columnas del formato f\u00edsico + renuente, que pide el consolidado)
 var CONDICIONES = ['NEB_FRIO', 'NEB_CALIENTE', 'CERRADA', 'RENUENTE', 'DESHABITADA'];
 var MAX_VIVIENDAS = 400;
 
@@ -376,7 +383,7 @@ function rutaFumigador(p) {
     case 'fumDatos': return fumDatos(fum);
     case 'fumGuardar': return conBloqueo(function () { return fumGuardar(fum, p.planilla, !!p.enviar); });
     case 'fumSalir': c.remove('f_' + p.token); return { ok: true };
-    default: return { ok: false, error: 'Acción no reconocida: ' + p.accion };
+    default: return { ok: false, error: 'Acci\u00f3n no reconocida: ' + p.accion };
   }
 }
 
@@ -387,7 +394,7 @@ function fumLogin(p) {
   if (intentos >= 6) return { ok: false, error: 'Demasiados intentos. Espera 10 minutos o pide a tu jefe que restablezca tu contrase\u00f1a.' };
   var fum = leerTabla(HOJA_FUM, COLS_FUM).filter(function (f) { return f.USUARIO.toUpperCase() === usuario; })[0];
   if (!fum || fum.PIN_HASH !== hashPin(usuario, pin)) { c.put(k, String(intentos + 1), 600); return { ok: false, error: 'DNI o contrase\u00f1a incorrecta.' }; }
-  if (fum.ACTIVO === 'NO') return { ok: false, error: 'Tu usuario está desactivado. Habla con tu jefe de brigada.' };
+  if (fum.ACTIVO === 'NO') return { ok: false, error: 'Tu usuario est\u00e1 desactivado. Habla con tu jefe de brigada.' };
   c.remove(k);
   var token = Utilities.getUuid();
   c.put('f_' + token, fum.ID, 43200);
@@ -456,11 +463,11 @@ function fumGuardar(fum, pl, enviar) {
     return { ok: false, error: 'Esta planilla ya fue ' + previa.ESTADO.toLowerCase() + '. Si necesitas corregirla, pide a tu jefe que te la devuelva.', planilla: fumDatosPlanilla(previa) };
   }
   if (!previa && tarea.ESTADO === 'APROBADA') return { ok: false, error: 'Esta tarea ya fue aprobada y cerrada por el jefe.' };
-  if (!previa && !asignado(tarea, fum.ID)) return { ok: false, error: 'Esta tarea no está asignada a ti.' };
+  if (!previa && !asignado(tarea, fum.ID)) return { ok: false, error: 'Esta tarea no est\u00e1 asignada a ti.' };
 
   var viviendas = (pl.VIVIENDAS || []).slice(0, MAX_VIVIENDAS).map(function (v, i) {
     var cond = String(v.CONDICION || '').toUpperCase();
-    if (CONDICIONES.indexOf(cond) < 0) throw new Error('Vivienda N° ' + (i + 1) + ': falta marcar la condición.');
+    if (CONDICIONES.indexOf(cond) < 0) throw new Error('Vivienda N\u00b0 ' + (i + 1) + ': falta marcar la condici\u00f3n.');
     return {
       ORDEN: i + 1, SECTOR: txtF(v.SECTOR, 30).toUpperCase(), MANZANA: txtF(v.MANZANA, 20).toUpperCase(),
       DIRECCION: txtF(v.DIRECCION, 150), RESIDENTES: Math.max(0, Math.min(99, Math.round(Number(v.RESIDENTES) || 0))),
@@ -471,7 +478,7 @@ function fumGuardar(fum, pl, enviar) {
 
   var o = previa || { ID: txtF(pl.ID, 40) || idF('P'), TAREA_ID: tarea.ID, FUMIGADOR_ID: fum.ID, CREADO: ahora() };
   if (!/^[A-Za-z0-9-]+$/.test(o.ID)) o.ID = idF('P');
-  o.FUMIGADOR = fum.NOMBRE; // REGISTRADOR: siempre el usuario que ingresó
+  o.FUMIGADOR = fum.NOMBRE; // REGISTRADOR: siempre el usuario que ingres\u00f3
   o.NEBULIZADOR = txtF(pl.NEBULIZADOR || pl.FUMIGADOR_2, 80).toUpperCase();
   if (enviar && !o.NEBULIZADOR) return { ok: false, error: 'Falta el nombre del nebulizador (quien manej\u00f3 el equipo).' };
   o.INSECTICIDA = txtF(pl.INSECTICIDA, 60).toUpperCase();
@@ -488,7 +495,7 @@ function fumGuardar(fum, pl, enviar) {
 }
 function fumDatosPlanilla(pl) { var o = sinFila(pl); o.VIVIENDAS = JSON.parse(pl.VIVIENDAS_JSON || '[]'); delete o.VIVIENDAS_JSON; return o; }
 
-/* ---------- RUTAS DEL JEFE (usa la sesión del sistema) ---------- */
+/* ---------- RUTAS DEL JEFE (usa la sesi\u00f3n del sistema) ---------- */
 function rutaJefe(p) {
   switch (p.accion) {
     case 'jfListar': return jfListar();
@@ -498,7 +505,7 @@ function rutaJefe(p) {
     case 'jfEliminarTarea': return conBloqueo(function () { return jfEliminarTarea(p.id); });
     case 'jfDevolver': return conBloqueo(function () { return jfDevolver(p.id, p.nota); });
     case 'jfAprobar': return conBloqueo(function () { return jfAprobar(p.id, !!p.forzar); });
-    default: return { ok: false, error: 'Acción no reconocida: ' + p.accion };
+    default: return { ok: false, error: 'Acci\u00f3n no reconocida: ' + p.accion };
   }
 }
 
@@ -535,7 +542,7 @@ function jfGuardarFumigador(f) {
 function jfGuardarTarea(t) {
   var cfg = leerConfig();
   var o = t.ID ? leerTabla(HOJA_TAR, COLS_TAR).filter(function (x) { return x.ID === t.ID; })[0] : null;
-  if (t.ID && !o) return { ok: false, error: 'No se encontró la tarea.' };
+  if (t.ID && !o) return { ok: false, error: 'No se encontr\u00f3 la tarea.' };
   o = o || { ID: idF('T'), ESTADO: 'ABIERTA', CREADO: ahora() };
   o.FECHA = txtF(t.FECHA, 10);
   o.PROVINCIA = txtF(t.PROVINCIA || cfg.PROVINCIA_DEFECTO, 60).toUpperCase();
@@ -561,7 +568,7 @@ function jfGuardarTarea(t) {
 
 function jfEliminarTarea(id) {
   var t = leerTabla(HOJA_TAR, COLS_TAR).filter(function (x) { return x.ID === id; })[0];
-  if (!t) return { ok: false, error: 'No se encontró la tarea.' };
+  if (!t) return { ok: false, error: 'No se encontr\u00f3 la tarea.' };
   var plas = leerTabla(HOJA_PLA, COLS_PLA).filter(function (pl) { return pl.TAREA_ID === id; });
   if (plas.some(function (pl) { return Number(pl.TOTAL_VIV) > 0; })) return { ok: false, error: 'No se puede eliminar: ya tiene planillas con viviendas registradas.' };
   borrarFilas(HOJA_PLA, plas.map(function (pl) { return pl._fila; }));
@@ -584,7 +591,7 @@ function borrarFilas(nombre, filas) {
 /* El jefe devuelve una planilla al fumigador para que la corrija */
 function jfDevolver(id, nota) {
   var pl = leerTabla(HOJA_PLA, COLS_PLA).filter(function (x) { return x.ID === id; })[0];
-  if (!pl) return { ok: false, error: 'No se encontró la planilla.' };
+  if (!pl) return { ok: false, error: 'No se encontr\u00f3 la planilla.' };
   pl.ESTADO = 'DEVUELTA'; pl.NOTA_JEFE = txtF(nota, 200); pl.MODIFICADO = ahora();
   escribirFila(HOJA_PLA, COLS_PLA, pl);
   var t = leerTabla(HOJA_TAR, COLS_TAR).filter(function (x) { return x.ID === pl.TAREA_ID; })[0];
@@ -595,11 +602,11 @@ function jfDevolver(id, nota) {
 /* Aprueba la tarea: suma las planillas enviadas y crea/actualiza su fila en REGISTROS (el consolidado) */
 function jfAprobar(id, forzar) {
   var t = leerTabla(HOJA_TAR, COLS_TAR).filter(function (x) { return x.ID === id; })[0];
-  if (!t) return { ok: false, error: 'No se encontró la tarea.' };
+  if (!t) return { ok: false, error: 'No se encontr\u00f3 la tarea.' };
   var plas = leerTabla(HOJA_PLA, COLS_PLA).filter(function (pl) { return pl.TAREA_ID === id; });
   var listas = plas.filter(function (pl) { return pl.ESTADO === 'ENVIADA' || pl.ESTADO === 'APROBADA'; });
   var pendientes = plas.filter(function (pl) { return pl.ESTADO === 'BORRADOR' || pl.ESTADO === 'DEVUELTA'; });
-  if (!listas.length) return { ok: false, error: 'Ningún fumigador ha enviado su planilla para esta tarea.' };
+  if (!listas.length) return { ok: false, error: 'Ning\u00fan fumigador ha enviado su planilla para esta tarea.' };
   if (pendientes.length && !forzar) {
     return { ok: false, pendientes: pendientes.map(function (pl) { return pl.FUMIGADOR + ' (' + pl.ESTADO.toLowerCase() + ')'; }),
       error: 'Hay planillas sin enviar: ' + pendientes.map(function (pl) { return pl.FUMIGADOR; }).join(', ') };
@@ -609,8 +616,8 @@ function jfAprobar(id, forzar) {
   listas.forEach(function (pl) {
     var vv = JSON.parse(pl.VIVIENDAS_JSON || '[]'), r = resumirViviendas(vv);
     s.NEB += r.NEB_FRIO + r.NEB_CALIENTE; s.CER += r.CERRADAS; s.REN += r.RENUENTES; s.DESH += r.DESHABITADAS;
-    if (r.NEB_FRIO) s.FRIO++;          // equipos portátiles usados en frío (uno por planilla)
-    if (r.NEB_CALIENTE) s.CAL++;       // equipos portátiles usados en caliente
+    if (r.NEB_FRIO) s.FRIO++;          // equipos port\u00e1tiles usados en fr\u00edo (uno por planilla)
+    if (r.NEB_CALIENTE) s.CAL++;       // equipos port\u00e1tiles usados en caliente
     vv.forEach(function (v) { if (/^NEB_/.test(v.CONDICION) && v.MANZANA) mz[(v.SECTOR || '') + '|' + v.MANZANA] = 1; });
     var neb = pl.NEBULIZADOR || pl.FUMIGADOR_2;
     nombres.push((neb ? 'Neb. ' + neb + ' / ' : '') + 'Reg. ' + pl.FUMIGADOR);
@@ -628,6 +635,7 @@ function jfAprobar(id, forzar) {
     PETROLEO_GAL: pro ? Number((pro * (Number(cfg.GAL_PETROLEO_POR_VIV) || 0)).toFixed(5)) : '',
     GASOLINA_GAL: pro ? Number((pro * (Number(cfg.GAL_GASOLINA_POR_VIV) || 0)).toFixed(6)) : '',
     FECHA_INICIO: t.FECHA, FECHA_TERMINO: t.FECHA,
+    CONTROL_DE: t.MOTIVO || '',
     OBSERVACIONES: ((t.MOTIVO ? 'Control de: ' + t.MOTIVO + '. ' : '') + 'Insecticida: ' + insecticidas(listas) + '. Planillas de fumigadores: ' + nombres.join('; ') + (t.OBSERVACIONES ? '. ' + t.OBSERVACIONES : '')).slice(0, 480),
     TIPO: ''
   };
@@ -666,12 +674,12 @@ function escribirDetalleViviendas(t, planillas) {
 
 
 /* =====================================================================
-   PRODUCCIÓN POR FUMIGADOR (planillas "Formato 11" exportadas de Aedes360)
-   - El jefe sube los Excel desde la pestaña Producción; aquí se guardan en la hoja PRODUCCION
+   PRODUCCI\u00d3N POR FUMIGADOR (planillas "Formato 11" exportadas de Aedes360)
+   - El jefe sube los Excel desde la pesta\u00f1a Producci\u00f3n; aqu\u00ed se guardan en la hoja PRODUCCION
      (una fila por nebulizador y planilla).
    - El ID es una huella del contenido: si se sube dos veces el mismo archivo no se duplica,
      y las filas repetidas dentro de un archivo (falla de Aedes360) se guardan una sola vez.
-   - prListar también devuelve las planillas APROBADAS del módulo de fumigadores (origen SISTEMA).
+   - prListar tambi\u00e9n devuelve las planillas APROBADAS del m\u00f3dulo de fumigadores (origen SISTEMA).
    ===================================================================== */
 var HOJA_PROD = 'PRODUCCION';
 var COLS_PROD = ['ID', 'ORIGEN', 'FECHA', 'TURNO', 'LOCALIDAD', 'SECTOR', 'VUELTA', 'MOTIVO', 'INSECTICIDA',
@@ -679,7 +687,7 @@ var COLS_PROD = ['ID', 'ORIGEN', 'FECHA', 'TURNO', 'LOCALIDAD', 'SECTOR', 'VUELT
   'NEBULIZADAS', 'CERRADAS', 'RENUENTES', 'DESHABITADAS', 'MEZCLA_L', 'GASOLINA_L',
   'OBSERVACIONES', 'ARCHIVO', 'CREADO', 'MODIFICADO'];
 var NUM_PROD = ['MANZANAS', 'PISOS', 'RESIDENTES', 'NEBULIZADAS', 'CERRADAS', 'RENUENTES', 'DESHABITADAS', 'MEZCLA_L', 'GASOLINA_L'];
-// Campos que forman la huella (no incluye N° de fila, archivo ni observaciones)
+// Campos que forman la huella (no incluye N\u00b0 de fila, archivo ni observaciones)
 var HUELLA_PROD = ['FECHA', 'TURNO', 'LOCALIDAD', 'SECTOR', 'VUELTA', 'NEBULIZADOR', 'REGISTRADOR', 'EQUIPO', 'TIPO',
   'MANZANAS', 'NEBULIZADAS', 'CERRADAS', 'RENUENTES', 'DESHABITADAS', 'MEZCLA_L', 'GASOLINA_L'];
 
@@ -689,12 +697,14 @@ function rutaProduccion(p) {
     case 'prImportar': return conBloqueo(function () { return prImportar(p.filas || []); });
     case 'prEditar': return conBloqueo(function () { return prEditar(p.id, p.cambios || {}); });
     case 'prEliminar': return conBloqueo(function () { return prEliminar(p.ids || []); });
-    default: return { ok: false, error: 'Acción no reconocida: ' + p.accion };
+    case 'prAlias': return conBloqueo(function () { return prGuardarAlias(p.datos); });
+    case 'prMapa': return conBloqueo(function () { return prGuardarMapa(p.datos); });
+    default: return { ok: false, error: 'Acci\u00f3n no reconocida: ' + p.accion };
   }
 }
 
 function prNombre(v) {
-  return String(v || '').toUpperCase().replace(/[^A-ZÁÉÍÓÚÜÑ ]/g, '').replace(/\s+/g, ' ').trim();
+  return String(v || '').toUpperCase().replace(/[^A-Z\u00c1\u00c9\u00cd\u00d3\u00da\u00dc\u00d1 ]/g, '').replace(/\s+/g, ' ').trim();
 }
 function prNum(v) {
   if (v === '' || v === null || v === undefined) return '';
@@ -723,7 +733,7 @@ function prListar() {
   var filas = leerTabla(HOJA_PROD, COLS_PROD).map(function (r) {
     var o = sinFila(r); NUM_PROD.forEach(function (c) { o[c] = prNum(o[c]); }); return o;
   });
-  // Planillas aprobadas del módulo de fumigadores del sistema
+  // Planillas aprobadas del m\u00f3dulo de fumigadores del sistema
   var tareas = {};
   leerTabla(HOJA_TAR, COLS_TAR).forEach(function (t) { tareas[t.ID] = t; });
   leerTabla(HOJA_PLA, COLS_PLA).forEach(function (pl) {
@@ -739,7 +749,36 @@ function prListar() {
       OBSERVACIONES: 'Planilla aprobada en el sistema', ARCHIVO: '', CREADO: pl.CREADO, MODIFICADO: pl.MODIFICADO
     });
   });
-  return { ok: true, filas: filas };
+  var cfgP = leerConfig();
+  return { ok: true, filas: filas, alias: String(cfgP.ALIAS_FUMIGADORES || ''), mapa: String(cfgP.MAPA_LOCALIDADES || '') };
+}
+
+/* Nombres unidos del mismo fumigador: {"alias": {"NOMBRE SIN TILDES": "NOMBRE CORRECTO"}, "distintos": ["A||B"]}
+   Se guarda en la hoja CONFIG. Las filas de PRODUCCION no se cambian: el sistema une los nombres al mostrarlos. */
+function prGuardarAlias(datos) {
+  var d;
+  try { d = JSON.parse(String(datos || '{}')); } catch (e) { return { ok: false, error: 'Datos de nombres no v\u00e1lidos.' }; }
+  var o = { alias: {}, distintos: [] };
+  Object.keys(d.alias || {}).forEach(function (k) {
+    var kk = txtF(k, 120).toUpperCase(), v = prNombre(d.alias[k]);
+    if (kk && v) o.alias[kk] = v;
+  });
+  (d.distintos || []).forEach(function (x) { x = txtF(x, 250).toUpperCase(); if (x && o.distintos.indexOf(x) < 0) o.distintos.push(x); });
+  var s = JSON.stringify(o);
+  if (s.length > 45000) return { ok: false, error: 'Demasiados nombres unidos para guardar.' };
+  escribirConfig('ALIAS_FUMIGADORES', s, 'Nombres unidos de fumigadores (Produccion > Unir nombres). No editar a mano.');
+  return { ok: true, alias: s };
+}
+
+/* Lo que se escribe en "Pasar al consolidado" para cada localidad de Aedes360
+   (distrito, establecimiento, zonas y programadas por sector). Se guarda en CONFIG. */
+function prGuardarMapa(datos) {
+  var d;
+  try { d = JSON.parse(String(datos || '{}')); } catch (e) { return { ok: false, error: 'Datos de localidades no v\u00e1lidos.' }; }
+  var s = JSON.stringify(d || {});
+  if (s.length > 45000) return { ok: false, error: 'Demasiadas localidades para guardar.' };
+  escribirConfig('MAPA_LOCALIDADES', s, 'Localidades de Aedes360: distrito, establecimiento y programadas (Produccion > Pasar al consolidado). No editar a mano.');
+  return { ok: true, mapa: s };
 }
 
 function prImportar(lista) {
@@ -760,10 +799,10 @@ function prImportar(lista) {
   return { ok: true, importados: nuevas.length, omitidos: omitidos, invalidos: invalidos };
 }
 
-/* Corrige el nebulizador o registrador de una fila (por ejemplo, cuando Aedes360 lo dejó vacío) */
+/* Corrige el nebulizador o registrador de una fila (por ejemplo, cuando Aedes360 lo dej\u00f3 vac\u00edo) */
 function prEditar(id, cambios) {
   var r = leerTabla(HOJA_PROD, COLS_PROD).filter(function (x) { return x.ID === id; })[0];
-  if (!r) return { ok: false, error: 'No se encontró la fila (las planillas del sistema se corrigen en la pestaña Fumigadores).' };
+  if (!r) return { ok: false, error: 'No se encontr\u00f3 la fila (las planillas del sistema se corrigen en la pesta\u00f1a Fumigadores).' };
   if (cambios.NEBULIZADOR !== undefined) r.NEBULIZADOR = prNombre(cambios.NEBULIZADOR);
   if (cambios.REGISTRADOR !== undefined) r.REGISTRADOR = prNombre(cambios.REGISTRADOR);
   if (cambios.OBSERVACIONES !== undefined) r.OBSERVACIONES = txtF(cambios.OBSERVACIONES, 300);
