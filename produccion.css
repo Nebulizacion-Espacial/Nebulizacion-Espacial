@@ -54,3 +54,31 @@ tr.pr-gris td{color:#8a9a92}
 .pc-in.pc-falta{border:2px solid var(--rojo);background:#fdecea}
 .pc-mal{color:var(--rojo);font-weight:700}
 .pc-aviso .pr-est{display:inline-block;max-width:220px;white-space:normal;line-height:1.25}
+
+/* ---------- Avisos y alertas (validaciones.js) ---------- */
+.va-aviso{margin:6px 0 14px;padding:10px 14px;border-radius:8px;border:1px solid #f0d48a;background:#fff7e0;color:#5c4300;font-size:.92rem;line-height:1.6}
+.va-aviso .va-nota{font-weight:400;font-size:.85rem}
+#alertasPanel{margin-bottom:14px}
+.va-panel{background:#fff;border:1px solid #e3b5af;border-left:4px solid var(--rojo);border-radius:0;padding:10px 14px;margin-bottom:10px}
+.va-panel.va-ambar{border-color:#f0d48a;border-left-color:var(--ambar)}
+.va-cab{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;margin-bottom:6px}
+.va-cab b{color:var(--rojo)}
+.va-ambar .va-cab b{color:#5c4300}
+.va-cab span{font-size:.85rem;color:#5b6b63}
+.va-tabla{width:100%;border-collapse:collapse;font-size:14px}
+.va-tabla th,.va-tabla td{padding:6px 8px;border-top:1px solid #eee;text-align:left;vertical-align:middle}
+.va-tabla th{border-top:none;color:#5b6b63;font-weight:600}
+.va-tabla .num{text-align:right;font-variant-numeric:tabular-nums}
+.va-tabla small{color:#5b6b63}
+.va-exceso{background:#fdecea;color:var(--rojo);font-weight:700;padding:1px 8px;border-radius:10px}
+.va-lista{margin:0;padding-left:18px;line-height:2}
+.vn-badge{background:var(--rojo);color:#fff;border-radius:9px;padding:0 6px;font-size:11px}
+.vn-badge:empty{display:none}
+.vn-tit{margin:14px 0 6px;color:var(--selva);font-size:1.05rem}
+.vn-nom{display:block;line-height:1.9;white-space:nowrap}
+.vn-num{line-height:1.9}
+.vn-acc{white-space:nowrap}
+.vn-acc .btn{margin:2px 4px 2px 0}
+.vn-alias{display:inline-block;margin:2px 10px 2px 0;font-size:13px}
+#vnModal .modal-caja{max-width:1000px}
+

@@ -1,9 +1,9 @@
 /* =========================================================
-   Nebulización espacial 2026 - Producción por fumigador (produccion.js)
+   Nebulizaci\u00f3n espacial 2026 - Producci\u00f3n por fumigador (produccion.js)
    - Lee los Excel "Formato 11" (consolidado diario) que se descargan de Aedes360.
    - Corrige sus fallas comunes: filas repetidas, nombres con caracteres raros,
      filas sin nebulizador, planillas sin mezcla/gasolina.
-   - Guarda las filas en la hoja PRODUCCION y muestra la producción de cada fumigador
+   - Guarda las filas en la hoja PRODUCCION y muestra la producci\u00f3n de cada fumigador
      por fecha, turno, localidad, sector y vuelta.
    Usa las funciones de script.js: api, $, esc, avisar, cargando, fmt, fechaCorta, ordV.
    ========================================================= */
@@ -15,10 +15,10 @@ var PR_ROMANO = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V', 6: 'VI' };
 var PR_SIN_NEB = 'AEDES360 NO REGISTRO EL NEBULIZADOR';
 
 function prN(v) { var x = Number(v); return isFinite(x) ? x : 0; }
-function prSinTildes(s) { return String(s === null || s === undefined ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+function prSinTildes(s) { return String(s === null || s === undefined ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
 function prClaveTxt(s) { return prSinTildes(s).toUpperCase().replace(/\s+/g, ' ').trim(); }
 /* Igual que prNombre() de Codigo.gs */
-function prNombre(v) { return String(v || '').toUpperCase().replace(/[^A-ZÁÉÍÓÚÜÑ ]/g, '').replace(/\s+/g, ' ').trim(); }
+function prNombre(v) { return String(v || '').toUpperCase().replace(/[^A-Z\u00c1\u00c9\u00cd\u00d3\u00da\u00dc\u00d1 ]/g, '').replace(/\s+/g, ' ').trim(); }
 function prNumCelda(v) {
   if (v === '' || v === null || v === undefined) return '';
   var x = Number(String(v).replace(',', '.'));
@@ -43,11 +43,11 @@ function prVuelta(v) {
   var t = String(v || '').trim().toUpperCase();
   return /^\d+$/.test(t) && PR_ROMANO[+t] ? PR_ROMANO[+t] : t;
 }
-/* "Localidad: X · Sector: Y · Fecha: dd/mm/aaaa · Turno: T · Vuelta: N" -> { LOCALIDAD: 'X', ... } */
+/* "Localidad: X \u00b7 Sector: Y \u00b7 Fecha: dd/mm/aaaa \u00b7 Turno: T \u00b7 Vuelta: N" -> { LOCALIDAD: 'X', ... } */
 function prDatosCabecera(textos) {
   var o = {};
   textos.forEach(function (t) {
-    String(t).split(/\s*[·•|]\s*/).forEach(function (parte) {
+    String(t).split(/\s*[\u00b7\u2022|]\s*/).forEach(function (parte) {
       var i = parte.indexOf(':'); if (i < 0) return;
       var k = prClaveTxt(parte.slice(0, i)), v = parte.slice(i + 1).trim();
       if (k && v && !o[k]) o[k] = v;
@@ -59,7 +59,7 @@ function prColumnas(fila) {
   var m = {};
   fila.forEach(function (c, i) {
     var t = prClaveTxt(c);
-    if (/^N\s*[°ºO.]?$/.test(t) || t === 'NRO' || t === 'NUMERO') m.N = i;
+    if (/^N\s*[\u00b0\u00baO.]?$/.test(t) || t === 'NRO' || t === 'NUMERO') m.N = i;
     else if (t.indexOf('NEBULIZADOR') === 0) m.NEBULIZADOR = i;
     else if (t.indexOf('REGISTRADOR') === 0) m.REGISTRADOR = i;
     else if (t.indexOf('CODIGO') === 0) m.EQUIPO = i;
@@ -87,7 +87,7 @@ function prLeerLibro(wb, archivo) {
           aoa[i].some(function (c) { return prClaveTxt(c).indexOf('NEBULIZADA') === 0; })) { ih = i; break; }
     }
     if (ih < 0) return;
-    var cab = prDatosCabecera(aoa.slice(0, ih).map(function (f) { return f.filter(String).join(' · '); }));
+    var cab = prDatosCabecera(aoa.slice(0, ih).map(function (f) { return f.filter(String).join(' \u00b7 '); }));
     var col = prColumnas(aoa[ih]);
     var base = {
       ORIGEN: 'AEDES360', FECHA: prFecha(cab.FECHA), TURNO: String(cab.TURNO || '').toUpperCase(),
@@ -124,7 +124,7 @@ function prLeerLibro(wb, archivo) {
 async function prSubir(ev) {
   var archivos = Array.prototype.slice.call(ev.target.files || []); ev.target.value = '';
   if (!archivos.length) return;
-  if (typeof XLSX === 'undefined') { avisar('No se pudo cargar la librería de Excel. Revisa tu conexión.', true); return; }
+  if (typeof XLSX === 'undefined') { avisar('No se pudo cargar la librer\u00eda de Excel. Revisa tu conexi\u00f3n.', true); return; }
   cargando(true);
   var filas = [], sinFormato = [];
   try {
@@ -135,7 +135,10 @@ async function prSubir(ev) {
     }
   } catch (e) { cargando(false); avisar('No se pudo leer el archivo: ' + e.message, true); return; }
   cargando(false);
-  var yaHay = {}; PR.filas.forEach(function (r) { yaHay[prHuella(r)] = 1; });
+  // Se compara con los nombres tal como vinieron de Aedes360 (no con los nombres unidos)
+  var yaHay = {}; PR.filas.forEach(function (r) {
+    yaHay[prHuella(r.NEB_ORIGINAL === undefined ? r : Object.assign({}, r, { NEBULIZADOR: r.NEB_ORIGINAL, REGISTRADOR: r.REG_ORIGINAL }))] = 1;
+  });
   var vistos = {};
   filas.forEach(function (o) {
     var k = prHuella(o);
@@ -153,16 +156,16 @@ function prPintarPrevia(sinFormato) {
   var f = PR.previa, c = { NUEVA: 0, YA: 0, REPETIDA: 0, SIN_FECHA: 0 };
   f.forEach(function (o) { c[o.estado]++; });
   var etiqueta = { NUEVA: '<span class="pr-est nueva">Nueva</span>', YA: '<span class="pr-est ya">Ya estaba cargada</span>',
-    REPETIDA: '<span class="pr-est rep">Repetida en Aedes360 — se omite</span>', SIN_FECHA: '<span class="pr-est rep">Sin fecha — se omite</span>' };
+    REPETIDA: '<span class="pr-est rep">Repetida en Aedes360 \u2014 se omite</span>', SIN_FECHA: '<span class="pr-est rep">Sin fecha \u2014 se omite</span>' };
   var html = '<div class="resumen-tarea">' +
-    '<span>Filas leídas: <b>' + f.length + '</b></span><span>Nuevas: <b>' + c.NUEVA + '</b></span>' +
+    '<span>Filas le\u00eddas: <b>' + f.length + '</b></span><span>Nuevas: <b>' + c.NUEVA + '</b></span>' +
     (c.YA ? '<span>Ya cargadas antes: <b>' + c.YA + '</b></span>' : '') +
     (c.REPETIDA ? '<span class="mal">Repetidas por Aedes360: ' + c.REPETIDA + '</span>' : '') +
     (c.SIN_FECHA ? '<span class="mal">Sin fecha: ' + c.SIN_FECHA + '</span>' : '') + '</div>';
   if (sinFormato.length) html += '<p class="error">No tienen el Formato 11 de Aedes360 y se ignoran: ' + sinFormato.map(esc).join(', ') + '</p>';
   if (!f.length) html += '<p class="vacio-fum">No se encontraron planillas para subir.</p>';
   else html += '<div class="tabla-envoltura"><table><thead><tr><th>Archivo</th><th>Fecha</th><th>Turno</th><th>Sector</th><th>Vuelta</th><th>Nebulizador</th><th>Registrador</th>' +
-    '<th class="num">Neb.</th><th class="num">Cerr.</th><th class="num">Ren.</th><th class="num">Mezcla</th><th class="num">Gasolina</th><th>Estado</th><th>Observación</th></tr></thead><tbody>' +
+    '<th class="num">Neb.</th><th class="num">Cerr.</th><th class="num">Ren.</th><th class="num">Mezcla</th><th class="num">Gasolina</th><th>Estado</th><th>Observaci\u00f3n</th></tr></thead><tbody>' +
     f.map(function (o) {
       return '<tr class="' + (o.estado === 'NUEVA' ? '' : 'pr-gris') + (o.OBSERVACIONES && o.estado === 'NUEVA' ? ' revisar' : '') + '"><td>' + esc(o.ARCHIVO) + '</td><td>' + fechaCorta(o.FECHA) + '</td><td>' + esc(o.TURNO) + '</td><td>' + esc(o.SECTOR) + '</td><td>' + esc(o.VUELTA) +
         '</td><td>' + esc(prVerNombre(o.NEBULIZADOR)) + '</td><td>' + esc(o.REGISTRADOR) + '</td><td class="num">' + fmt(o.NEBULIZADAS) + '</td><td class="num">' + fmt(o.CERRADAS) +
@@ -189,7 +192,7 @@ async function prGuardar() {
     }
     $('prModal').hidden = true; PR.previa = [];
     await prCargar(true);
-    avisar(imp + ' fila' + (imp === 1 ? '' : 's') + ' guardada' + (imp === 1 ? '' : 's') + (omi ? ', ' + omi + ' ya existían' : '') + '.');
+    avisar(imp + ' fila' + (imp === 1 ? '' : 's') + ' guardada' + (imp === 1 ? '' : 's') + (omi ? ', ' + omi + ' ya exist\u00edan' : '') + '.');
   } catch (e) { avisar(e.message, true); }
   cargando(false);
 }
@@ -203,6 +206,7 @@ async function prCargar(silencioso) {
     var j = await api('prListar');
     PR.filas = (j.filas || []).map(function (r) { PR_NUM.forEach(function (c) { r[c] = prNumCelda(r[c]); }); return r; });
     PR.cargado = true;
+    if (typeof vnAplicar === 'function') vnAplicar(PR.filas, j.alias); // nombres unidos (validaciones.js)
     prFiltros(); prPintar();
   } catch (e) { avisar(e.message, true); }
   if (!silencioso) cargando(false);
@@ -212,7 +216,7 @@ async function prCargar(silencioso) {
 function prOpciones(id, valores, todos, orden) {
   var sel = $(id), actual = sel.value;
   valores = valores.filter(function (v, i) { return valores.indexOf(v) === i; }).sort(orden);
-  sel.innerHTML = '<option value="">' + todos + '</option>' + valores.map(function (v) { return '<option value="' + esc(v) + '">' + esc(v === '' ? '(vacío)' : v) + '</option>'; }).join('');
+  sel.innerHTML = '<option value="">' + todos + '</option>' + valores.map(function (v) { return '<option value="' + esc(v) + '">' + esc(v === '' ? '(vac\u00edo)' : v) + '</option>'; }).join('');
   if (valores.indexOf(actual) >= 0) sel.value = actual;
 }
 function prFiltros() {
@@ -233,7 +237,7 @@ function prFiltradas() {
   });
 }
 
-/* ---------- cálculos ---------- */
+/* ---------- c\u00e1lculos ---------- */
 function prSumar(lista) {
   var s = { n: lista.length, neb: 0, cer: 0, ren: 0, desh: 0, mez: 0, gas: 0, sinConsumo: 0, dias: {}, turnos: {} };
   lista.forEach(function (r) {
@@ -253,7 +257,7 @@ function prAgrupar(lista, fnClave) {
   return { g: g, orden: orden };
 }
 function prOrdenFila(a, b) {
-  return (a.FECHA || '').localeCompare(b.FECHA || '') || (a.TURNO === 'MAÑANA' ? 0 : 1) - (b.TURNO === 'MAÑANA' ? 0 : 1) ||
+  return (a.FECHA || '').localeCompare(b.FECHA || '') || (a.TURNO === 'MA\u00d1ANA' ? 0 : 1) - (b.TURNO === 'MA\u00d1ANA' ? 0 : 1) ||
     (a.LOCALIDAD || '').localeCompare(b.LOCALIDAD || '') || (a.SECTOR || '').localeCompare(b.SECTOR || '') || ordV(a.VUELTA) - ordV(b.VUELTA);
 }
 function prResumenFumigadores(lista) {
@@ -298,20 +302,20 @@ function prPintar() {
 
   if (!PR.filas.length) {
     $('prTarjetas').innerHTML = '';
-    $('prTablaResumen').innerHTML = '<tr><td class="vacio-fum">Todavía no hay planillas. Pulsa <b>Subir Excel de Aedes360</b>.</td></tr>';
+    $('prTablaResumen').innerHTML = '<tr><td class="vacio-fum">Todav\u00eda no hay planillas. Pulsa <b>Subir Excel de Aedes360</b>.</td></tr>';
     $('prTablaDetalle').innerHTML = ''; $('prTablaFilas').innerHTML = ''; return;
   }
 
   /* --- Resumen --- */
   $('prTarjetas').innerHTML =
-    prKpi(fmt(t.neb), 'nebulizadas · ' + fmt(t.total) + ' intervenidas', true) +
+    prKpi(fmt(t.neb), 'nebulizadas \u00b7 ' + fmt(t.total) + ' intervenidas', true) +
     prKpi(res.filter(function (s) { return s.nombre.charAt(0) !== '('; }).length, 'fumigadores') +
-    prKpi(t.nDias, 'días · ' + t.nTurnos + ' turnos') +
-    prKpi(fmt(t.mez, 1) + ' L', 'mezcla · ' + fmt(t.gas, 1) + ' L gasolina');
+    prKpi(t.nDias, 'd\u00edas \u00b7 ' + t.nTurnos + ' turnos') +
+    prKpi(fmt(t.mez, 1) + ' L', 'mezcla \u00b7 ' + fmt(t.gas, 1) + ' L gasolina');
   var maxNeb = res.reduce(function (m, s) { return Math.max(m, s.neb); }, 1);
-  $('prTablaResumen').innerHTML = '<thead><tr><th>Nebulizador</th><th class="num">Días</th><th class="num">Turnos</th>' + PR_CAB_NUM + '<th class="num">Neb./día</th><th></th></tr></thead><tbody>' +
+  $('prTablaResumen').innerHTML = '<thead><tr><th>Nebulizador</th><th class="num">D\u00edas</th><th class="num">Turnos</th>' + PR_CAB_NUM + '<th class="num">Neb./d\u00eda</th><th></th></tr></thead><tbody>' +
     res.map(function (s) {
-      return '<tr><td><button class="pr-nombre" data-fum="' + esc(s.nombre) + '" title="' + s.n + ' planillas — ver detalle">' + esc(s.nombre) + '</button>' +
+      return '<tr><td><button class="pr-nombre" data-fum="' + esc(s.nombre) + '" title="' + s.n + ' planillas \u2014 ver detalle">' + esc(s.nombre) + '</button>' +
         '<span class="pr-barra-neb" style="width:' + Math.round(60 * s.neb / maxNeb) + 'px"></span></td><td class="num">' + s.nDias + '</td><td class="num">' + s.nTurnos + '</td>' +
         prNums(s) + '<td class="num">' + fmt(s.prom, 1) + '</td><td>' + (s.sinConsumo ? '<span class="pr-aviso" title="' + s.sinConsumo + ' planilla(s) sin mezcla ni gasolina en Aedes360">sin consumo</span>' : '') + '</td></tr>';
     }).join('') +
@@ -347,7 +351,7 @@ function prPintar() {
     (filas.length ? filas.map(function (r) {
       var aedes = r.ORIGEN === 'AEDES360', sinNeb = aedes && /NO REGISTRO EL NEBULIZADOR/.test(r.OBSERVACIONES);
       return '<tr class="' + (sinNeb ? 'revisar' : '') + '"><td>' + fechaCorta(r.FECHA) + '</td><td>' + esc(r.TURNO || '-') + '</td><td>' + prLugar(r) + '</td><td>' + esc(r.VUELTA) +
-        '</td><td><b>' + esc(prVerNombre(r.NEBULIZADOR)) + '</b><br><span class="sec">Reg. ' + esc(r.REGISTRADOR || '-') + (r.TIPO ? ' · Tipo ' + esc(r.TIPO) : '') + '</span></td>' +
+        '</td><td><b>' + esc(prVerNombre(r.NEBULIZADOR)) + '</b><br><span class="sec">Reg. ' + esc(r.REGISTRADOR || '-') + (r.TIPO ? ' \u00b7 Tipo ' + esc(r.TIPO) : '') + '</span></td>' +
         '<td class="num">' + fmt(r.NEBULIZADAS) + '</td><td class="num">' + fmt(r.CERRADAS) + '</td><td class="num">' + fmt(r.RENUENTES) + '</td><td class="num">' + fmt(r.DESHABITADAS) +
         '</td><td class="num">' + prDec(r.MEZCLA_L) + '</td><td class="num">' + prDec(r.GASOLINA_L) + '</td><td>' +
         (aedes ? '' : '<span class="pr-org" title="Planilla aprobada en este sistema">Sistema</span> ') +
@@ -359,7 +363,7 @@ function prPintar() {
 /* ---------- correcciones ---------- */
 async function prEditar(id) {
   var r = PR.filas.filter(function (x) { return x.ID === id; })[0]; if (!r) return;
-  var neb = prompt('Nebulizador (quien manejó el equipo):', r.NEBULIZADOR || '');
+  var neb = prompt('Nebulizador (quien manej\u00f3 el equipo):', r.NEBULIZADOR || '');
   if (neb === null) return;
   var reg = prompt('Registrador:', r.REGISTRADOR || '');
   if (reg === null) return;
@@ -373,7 +377,7 @@ async function prEditar(id) {
 }
 async function prBorrar(id) {
   var r = PR.filas.filter(function (x) { return x.ID === id; })[0]; if (!r) return;
-  if (!confirm('¿Eliminar la fila de ' + prVerNombre(r.NEBULIZADOR) + ' del ' + fechaCorta(r.FECHA) + ' (' + fmt(r.NEBULIZADAS) + ' nebulizadas)?')) return;
+  if (!confirm('\u00bfEliminar la fila de ' + prVerNombre(r.NEBULIZADOR) + ' del ' + fechaCorta(r.FECHA) + ' (' + fmt(r.NEBULIZADAS) + ' nebulizadas)?')) return;
   cargando(true);
   try { await api('prEliminar', { ids: [id] }); await prCargar(true); avisar('Fila eliminada.'); }
   catch (e) { avisar(e.message, true); }
@@ -382,7 +386,7 @@ async function prBorrar(id) {
 
 /* ---------- descarga en Excel ---------- */
 async function prDescargar() {
-  if (typeof ExcelJS === 'undefined') { avisar('No se pudo cargar la librería de Excel. Revisa tu conexión.', true); return; }
+  if (typeof ExcelJS === 'undefined') { avisar('No se pudo cargar la librer\u00eda de Excel. Revisa tu conexi\u00f3n.', true); return; }
   var lista = prFiltradas();
   if (!lista.length) { avisar('No hay filas para descargar con estos filtros.', true); return; }
   var wb = new ExcelJS.Workbook(), VERDE = 'FF14352A', SUB = 'FFDCEBE1', TOT = 'FFCFDAD3';
@@ -392,7 +396,7 @@ async function prDescargar() {
   function hoja(nombre, titulo, cols, anchos) {
     var ws = wb.addWorksheet(nombre, { views: [{ state: 'frozen', ySplit: 3 }] });
     ws.getCell('A1').value = titulo; ws.getCell('A1').font = { bold: true, size: 14, color: { argb: VERDE } };
-    ws.getCell('A2').value = periodo + ' · Fuente: planillas Formato 11 de Aedes360' + (lista.some(function (r) { return r.ORIGEN === 'SISTEMA'; }) ? ' y planillas aprobadas del sistema' : '');
+    ws.getCell('A2').value = periodo + ' \u00b7 Fuente: planillas Formato 11 de Aedes360' + (lista.some(function (r) { return r.ORIGEN === 'SISTEMA'; }) ? ' y planillas aprobadas del sistema' : '');
     ws.getCell('A2').font = { italic: true, size: 9, color: { argb: 'FF5D6B64' } };
     var h = ws.getRow(3); h.values = cols; h.height = 30;
     h.eachCell(function (c) { c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: VERDE } }; c.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }; });
@@ -409,14 +413,14 @@ async function prDescargar() {
   }
   var t = prSumar(lista), res = prResumenFumigadores(lista);
   // 1. Resumen
-  var w1 = hoja('Resumen por fumigador', 'PRODUCCIÓN POR FUMIGADOR (NEBULIZADOR)',
-    ['Nebulizador', 'Días', 'Turnos', 'Planillas', 'Nebulizadas', 'Cerradas', 'Renuentes', 'Deshabitadas', 'Total intervenidas', 'Nebulizadas por día', 'Mezcla (L)', 'Gasolina (L)', 'Planillas sin consumo'],
+  var w1 = hoja('Resumen por fumigador', 'PRODUCCI\u00d3N POR FUMIGADOR (NEBULIZADOR)',
+    ['Nebulizador', 'D\u00edas', 'Turnos', 'Planillas', 'Nebulizadas', 'Cerradas', 'Renuentes', 'Deshabitadas', 'Total intervenidas', 'Nebulizadas por d\u00eda', 'Mezcla (L)', 'Gasolina (L)', 'Planillas sin consumo'],
     [34, 8, 8, 10, 12, 10, 10, 12, 13, 13, 11, 11, 13]);
   res.forEach(function (s) { estilo(w1.addRow([s.nombre, s.nDias, s.nTurnos, s.n, s.neb, s.cer, s.ren, s.desh, s.total, Math.round(s.prom * 10) / 10, s.mez, s.gas, s.sinConsumo])); });
   estilo(w1.addRow(['TOTAL', t.nDias, t.nTurnos, t.n, t.neb, t.cer, t.ren, t.desh, t.total, Math.round(t.prom * 10) / 10, t.mez, t.gas, t.sinConsumo]), TOT, true);
   // 2. Detalle por fumigador
   function detalle(nombre, porFecha) {
-    var ws = hoja(nombre, porFecha ? 'PRODUCCIÓN POR DÍA Y FUMIGADOR' : 'PRODUCCIÓN POR FUMIGADOR — DETALLE POR FECHA, TURNO, LOCALIDAD, SECTOR Y VUELTA',
+    var ws = hoja(nombre, porFecha ? 'PRODUCCI\u00d3N POR D\u00cdA Y FUMIGADOR' : 'PRODUCCI\u00d3N POR FUMIGADOR \u2014 DETALLE POR FECHA, TURNO, LOCALIDAD, SECTOR Y VUELTA',
       ['Nebulizador', 'Fecha', 'Turno', 'Localidad', 'Sector', 'Vuelta', 'Control de', 'Planillas', 'Nebulizadas', 'Cerradas', 'Renuentes', 'Deshabitadas', 'Total intervenidas', 'Mezcla (L)', 'Gasolina (L)'],
       [34, 11, 9, 22, 12, 7, 12, 9, 11, 10, 10, 11, 12, 10, 10]);
     var grupo = null, acc = null;
@@ -431,7 +435,7 @@ async function prDescargar() {
     estilo(ws.addRow(['TOTAL', '', '', '', '', '', '', t.n, t.neb, t.cer, t.ren, t.desh, t.total, t.mez, t.gas]), TOT, true);
   }
   detalle('Detalle por fumigador', false);
-  detalle('Detalle por día', true);
+  detalle('Detalle por d\u00eda', true);
   // 3. Planillas
   var w3 = hoja('Planillas', 'PLANILLAS CARGADAS (UNA FILA POR NEBULIZADOR Y PLANILLA)',
     ['Fecha', 'Turno', 'Localidad', 'Sector', 'Vuelta', 'Control de', 'Insecticida', 'Nebulizador', 'Registrador', 'Tipo', 'Manzanas', 'Nebulizadas', 'Cerradas', 'Renuentes', 'Deshabitadas', 'Mezcla (L)', 'Gasolina (L)', 'Origen', 'Archivo', 'Observaciones'],
@@ -449,7 +453,7 @@ async function prDescargar() {
   document.body.appendChild(a); a.click(); a.remove();
 }
 
-/* ---------- navegación: la pestaña "Producción" ---------- */
+/* ---------- navegaci\u00f3n: la pesta\u00f1a "Producci\u00f3n" ---------- */
 (function () {
   var anterior = mostrarVista;
   mostrarVista = function (v) {

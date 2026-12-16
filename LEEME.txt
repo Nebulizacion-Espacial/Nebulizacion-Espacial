@@ -96,3 +96,25 @@ ARCHIVOS
 SI CAMBIAS Codigo.gs
   Pegalo en Apps Script, ejecuta "instalar" y en Implementar > Administrar
   implementaciones > editar > Nueva version. La URL no cambia.
+
+8. AVISOS Y UNIR NOMBRES (NUEVO, validaciones.js)
+  a) Fechas: al registrar o editar, si la fecha es posterior a hoy sale un aviso amarillo con la
+     fecha probable (el mismo dia del mes anterior) y el boton "Usar ...". Tambien avisa si una vuelta
+     queda con fecha anterior a la vuelta previa de la misma zona. Solo avisa: puedes guardar igual.
+     En Registros esos casos salen en amarillo ("Revisar").
+  b) Panel: arriba de las tarjetas salen
+     - las intervenciones con mas visitadas (N + C + R + D) que programadas, con el exceso, y
+     - los registros con fecha posterior a hoy.
+     El boton "Corregir" abre el registro. Cuando lo corriges, la alerta desaparece sola.
+  c) Produccion > "Unir nombres": el sistema busca nombres parecidos del mismo fumigador
+     (con o sin tildes, con o sin segundo nombre). Marca los que son la misma persona, revisa como
+     debe llamarse y pulsa "Unir". Si no son la misma persona, pulsa "No son la misma persona" y ya no
+     se sugieren. En "Nombres ya unidos" puedes "Separar" un nombre.
+     Las uniones se guardan en la hoja CONFIG (ALIAS_FUMIGADORES); las filas cargadas no se cambian.
+     Un nombre de una sola palabra (por ejemplo POOL) no se sugiere: corrigelo con "Corregir" en Planillas.
+  d) Control de vueltas: cada fila es UNA intervencion. Si el mismo sector se vuelve a trabajar
+     meses despues (por ejemplo Morales Sector 3 en agosto y en diciembre), sale en filas separadas.
+     Empieza otra intervencion cuando vuelve a aparecer una vuelta igual o menor (otra vuelta I)
+     o pasan mas de 30 dias sin trabajo en ese sector.
+  PARA ESTO SI HAY QUE ACTUALIZAR Codigo.gs: pegalo en Apps Script, guarda y en
+  Implementar > Administrar implementaciones > editar > Nueva version. La URL no cambia.

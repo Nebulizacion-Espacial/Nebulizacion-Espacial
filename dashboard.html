@@ -297,6 +297,7 @@
         <label class="btn btn-primario btn-mini" for="prArchivos" title="Excel Formato 11 de Aedes360 (puedes elegir varios). No se duplican.">&#8679; Subir Excel de Aedes360</label>
         <input type="file" id="prArchivos" accept=".xlsx,.xls" multiple hidden>
         <button type="button" class="btn btn-primario btn-mini" id="pcAbrir" title="Suma las planillas de Aedes360 por localidad, sector y vuelta y las pasa al Panel y al consolidado">&#10140; Pasar al consolidado</button>
+        <button type="button" class="btn btn-claro btn-mini" id="vnAbrir" title="Une los nombres del mismo fumigador escritos de distintas formas">&#128101; Unir nombres <b id="vnCuenta" class="vn-badge"></b></button>
         <button type="button" class="btn btn-claro btn-mini" id="prDescargar">&#8681; Descargar Excel</button>
         <button type="button" class="btn btn-claro btn-mini" id="prActualizar" title="Actualizar">&#8635;</button>
       </span>
@@ -372,6 +373,14 @@
     </div>
   </div>
 
+  <!-- Unir nombres del mismo fumigador (validaciones.js) -->
+  <div id="vnModal" class="modal" hidden>
+    <div class="modal-caja">
+      <div class="modal-cab"><h2>Unir nombres del mismo fumigador</h2><button class="btn btn-claro btn-mini" id="vnCerrar">Cerrar</button></div>
+      <div id="vnContenido"></div>
+    </div>
+  </div>
+
   <!-- Detalle de planilla (casa por casa, imprimible) -->
   <div id="modalPlanilla" class="modal" hidden>
     <div class="modal-caja">
@@ -396,5 +405,6 @@
 <script src="fumigadores-jefe.js"></script>
 <script src="produccion.js"></script>
 <script src="pasar-consolidado.js"></script>
+<script src="validaciones.js"></script>
 </body>
 </html>
