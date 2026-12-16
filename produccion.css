@@ -1,4 +1,4 @@
-/* Nebulización espacial 2026 - pestaña Producción por fumigador */
+/* Nebulizacion espacial 2026 - pestana Produccion por fumigador */
 .pr-barra{gap:6px}
 .pr-botones{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .pr-filtros{padding:10px 12px;gap:8px 10px;margin-bottom:12px}
@@ -40,3 +40,15 @@ tr.pr-gris td{color:#8a9a92}
 .pr-est.rep{background:#fbe1dd;color:var(--rojo)}
 #prModal .modal-caja{max-width:1200px}
 @media (max-width:700px){.pr-botones{margin-left:0;width:100%}}
+
+/* ---------- Pasar al consolidado (pasar-consolidado.js) ---------- */
+#pcModal .modal-caja{max-width:1400px}
+.pc-nota{margin:0 0 8px;line-height:1.45}
+.pc-tabla td{vertical-align:middle}
+.pc-tabla small{color:#5b6b63}
+.pc-in{width:100%;min-width:120px;padding:4px 6px;border:1px solid var(--borde);border-radius:5px;font:inherit;font-size:13px}
+.pc-pro{min-width:70px;max-width:90px;text-align:right}
+.pc-zona{min-width:160px}
+.pc-tabla td:nth-child(4){white-space:nowrap}
+.pc-mal{color:var(--rojo);font-weight:700}
+.pc-aviso .pr-est{display:inline-block;max-width:220px;white-space:normal;line-height:1.25}

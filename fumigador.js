@@ -1,10 +1,10 @@
 /* =========================================================
-   Nebulización espacial 2026 - Planilla del fumigador (fumigador.js)
-   Cada fumigador registra casa por casa, igual que el formato físico.
-   Todo se guarda primero en el celular y se envía cuando hay internet.
+   Nebulizaci\u00f3n espacial 2026 - Planilla del fumigador (fumigador.js)
+   Cada fumigador registra casa por casa, igual que el formato f\u00edsico.
+   Todo se guarda primero en el celular y se env\u00eda cuando hay internet.
    ========================================================= */
 var COND = {
-  NEB_FRIO: { txt: 'En frío', clase: 'c-neb' },
+  NEB_FRIO: { txt: 'En fr\u00edo', clase: 'c-neb' },
   NEB_CALIENTE: { txt: 'Caliente', clase: 'c-neb' },
   CERRADA: { txt: 'Cerrada', clase: 'c-cer' },
   RENUENTE: { txt: 'Renuente', clase: 'c-ren' },
@@ -38,8 +38,8 @@ async function api(accion, datos) {
     var r = await fetch(CONFIG.API_URL, { method: 'POST', body: JSON.stringify(cuerpo), signal: ctrl.signal });
     j = await r.json();
   } finally { clearTimeout(tm); }
-  if (!j.ok && j.error === 'SESION') { var e = new Error('Tu sesión venció. Ingresa de nuevo.'); e.code = 'SESION'; throw e; }
-  if (!j.ok && j.error === 'CAMBIAR_CLAVE') { var e3 = new Error('Debes cambiar tu contraseña antes de continuar.'); e3.code = 'SESION'; throw e3; }
+  if (!j.ok && j.error === 'SESION') { var e = new Error('Tu sesi\u00f3n venci\u00f3. Ingresa de nuevo.'); e.code = 'SESION'; throw e; }
+  if (!j.ok && j.error === 'CAMBIAR_CLAVE') { var e3 = new Error('Debes cambiar tu contrase\u00f1a antes de continuar.'); e3.code = 'SESION'; throw e3; }
   if (!j.ok) { var e2 = new Error(j.error || 'Error'); e2.datos = j; throw e2; }
   return j;
 }
@@ -57,7 +57,7 @@ async function hashTxt(t) {
 }
 function pendientes() { return Object.keys(F.planillas).map(function (k) { return F.planillas[k]; }).filter(function (p) { return p._sucio; }); }
 
-/* ---------- sesión ---------- */
+/* ---------- sesi\u00f3n ---------- */
 async function ingresar(ev) {
   ev.preventDefault();
   $('loginError').textContent = '';
@@ -68,10 +68,10 @@ async function ingresar(ev) {
     var j = await api('fumLogin', { usuario: usuario, pin: pin });
     F.token = j.token; F.fum = j.fumigador; F.necesitaLogin = false;
     if (j.debeCambiar) {
-      // Primer ingreso: no se guarda la sesión hasta que cree su propia contraseña
+      // Primer ingreso: no se guarda la sesi\u00f3n hasta que cree su propia contrase\u00f1a
       F.claveActual = pin;
       $('vLogin').hidden = true; $('vCambiar').hidden = false;
-      $('saludoCambiar').textContent = 'Hola ' + j.fumigador.NOMBRE + '. Es tu primer ingreso: por seguridad crea tu propia contraseña (ahora es tu DNI).';
+      $('saludoCambiar').textContent = 'Hola ' + j.fumigador.NOMBRE + '. Es tu primer ingreso: por seguridad crea tu propia contrase\u00f1a (ahora es tu DNI).';
       $('claveNueva').focus();
       cargando(false); return;
     }
@@ -81,9 +81,9 @@ async function ingresar(ev) {
     var s = leerSesion();
     if (errRed(e) && s && s.usuario === usuario && s.h && s.h === await hashTxt(usuario + '|' + pin)) {
       F.token = s.token; F.fum = s.fum; await iniciar();
-      avisar('Sin internet: trabajas en tu celular. Se enviará todo cuando vuelva la señal.');
+      avisar('Sin internet: trabajas en tu celular. Se enviar\u00e1 todo cuando vuelva la se\u00f1al.');
     } else {
-      $('loginError').textContent = errRed(e) ? (s ? 'Sin internet. Escribe el mismo usuario y PIN de la última vez para entrar sin señal.' : 'Sin internet. La primera vez debes ingresar con señal.') : e.message;
+      $('loginError').textContent = errRed(e) ? (s ? 'Sin internet. Escribe el mismo DNI y contrase\u00f1a de la \u00faltima vez para entrar sin se\u00f1al.' : 'Sin internet. La primera vez debes ingresar con se\u00f1al.') : e.message;
     }
   }
   cargando(false);
@@ -92,9 +92,9 @@ async function cambiarClave(ev) {
   ev.preventDefault();
   var n1 = $('claveNueva').value, n2 = $('claveNueva2').value;
   $('cambiarError').textContent = '';
-  if (n1.length < 6) { $('cambiarError').textContent = 'La contraseña debe tener al menos 6 caracteres.'; return; }
-  if (n1 === F.fum.USUARIO) { $('cambiarError').textContent = 'La contraseña no puede ser tu DNI.'; return; }
-  if (n1 !== n2) { $('cambiarError').textContent = 'Las dos contraseñas no coinciden.'; return; }
+  if (n1.length < 6) { $('cambiarError').textContent = 'La contrase\u00f1a debe tener al menos 6 caracteres.'; return; }
+  if (n1 === F.fum.USUARIO) { $('cambiarError').textContent = 'La contrase\u00f1a no puede ser tu DNI.'; return; }
+  if (n1 !== n2) { $('cambiarError').textContent = 'Las dos contrase\u00f1as no coinciden.'; return; }
   cargando(true);
   try {
     await api('fumCambiarClave', { actual: F.claveActual, nueva: n1 });
@@ -102,9 +102,9 @@ async function cambiarClave(ev) {
     localStorage.setItem(K_SES, JSON.stringify({ token: F.token, fum: F.fum, usuario: F.fum.USUARIO, h: await hashTxt(F.fum.USUARIO + '|' + n1) }));
     $('vCambiar').hidden = true; $('claveNueva').value = ''; $('claveNueva2').value = '';
     await iniciar();
-    avisar('✔ Contraseña creada. Desde ahora entra con tu DNI y esta contraseña.');
+    avisar('\u2714 Contrase\u00f1a creada. Desde ahora entra con tu DNI y esta contrase\u00f1a.');
   } catch (e) {
-    $('cambiarError').textContent = errRed(e) ? 'Sin internet. Necesitas señal para crear tu contraseña.' : e.message;
+    $('cambiarError').textContent = errRed(e) ? 'Sin internet. Necesitas se\u00f1al para crear tu contrase\u00f1a.' : e.message;
     if (e.code === 'SESION') { $('vCambiar').hidden = true; $('vLogin').hidden = false; }
   }
   cargando(false);
@@ -113,7 +113,7 @@ function leerSesion() { try { return JSON.parse(localStorage.getItem(K_SES)); } 
 
 function salir() {
   var p = pendientes().length;
-  if (p && !confirm('Tienes ' + p + ' planilla(s) sin enviar. Quedarán guardadas en este celular y se enviarán cuando vuelvas a ingresar. ¿Salir?')) return;
+  if (p && !confirm('Tienes ' + p + ' planilla(s) sin enviar. Quedar\u00e1n guardadas en este celular y se enviar\u00e1n cuando vuelvas a ingresar. \u00bfSalir?')) return;
   if (F.token && navigator.onLine) fetch(CONFIG.API_URL, { method: 'POST', keepalive: true, body: JSON.stringify({ accion: 'fumSalir', token: F.token }) }).catch(function () {});
   var s = leerSesion(); if (s) { delete s.token; localStorage.setItem(K_SES, JSON.stringify(s)); }
   F.token = null;
@@ -129,7 +129,7 @@ async function iniciar() {
   await refrescar(true);
 }
 
-/* Trae del servidor las tareas y planillas (sin pisar lo que aún no se envió) */
+/* Trae del servidor las tareas y planillas (sin pisar lo que a\u00fan no se envi\u00f3) */
 async function refrescar(silencioso) {
   await sincronizar(true);
   if (!navigator.onLine) { F.sinRed = true; pintarSync(); return; }
@@ -154,7 +154,7 @@ async function refrescar(silencioso) {
   if (F.actual) abrirTarea(F.actual, true); else mostrarTareas();
 }
 
-/* Envía al servidor las planillas guardadas en el celular */
+/* Env\u00eda al servidor las planillas guardadas en el celular */
 var sincronizando = false, tSync;
 function limpiaPlanilla(p) {
   var c = JSON.parse(JSON.stringify(p));
@@ -172,11 +172,11 @@ async function sincronizar(silencioso) {
       var p = lista[i], enviar = !!p._enviar, copia = limpiaPlanilla(p), foto = JSON.stringify(copia);
       try {
         var j = await api('fumGuardar', { planilla: copia, enviar: enviar });
-        // Si mientras se enviaba se siguió editando, se conserva lo local
+        // Si mientras se enviaba se sigui\u00f3 editando, se conserva lo local
         var actual = F.planillas[p.ID];
         if (JSON.stringify(limpiaPlanilla(actual)) === foto && !!actual._enviar === enviar) F.planillas[p.ID] = j.planilla;
         enviados++;
-        if (enviar) avisar('✔ Planilla enviada al jefe de brigada.');
+        if (enviar) avisar('\u2714 Planilla enviada al jefe de brigada.');
       } catch (e) {
         if (errRed(e)) { F.sinRed = true; break; }
         if (e.code === 'SESION') { F.necesitaLogin = true; break; }
@@ -194,12 +194,12 @@ async function sincronizar(silencioso) {
 
 function pintarSync() {
   var el = $('estadoSync'), n = pendientes().length;
-  if (!navigator.onLine) el.innerHTML = '📴 Sin señal' + (n ? ' · ' + n + ' por enviar' : '');
-  else if (sincronizando) el.innerHTML = '🔄 Enviando…';
-  else if (F.necesitaLogin) el.innerHTML = '<button type="button" id="btnRelogin">🔑 Ingresar de nuevo</button>';
-  else if (n) el.innerHTML = '<button type="button" id="btnSyncAhora">⏳ ' + n + ' por enviar</button>';
-  else el.innerHTML = '✅ Al día';
-  var b = $('btnRelogin'); if (b) b.onclick = function () { salir(); $('loginError').textContent = 'Tu sesión venció. Ingresa de nuevo para enviar lo pendiente.'; };
+  if (!navigator.onLine) el.innerHTML = '\ud83d\udcf4 Sin se\u00f1al' + (n ? ' \u00b7 ' + n + ' por enviar' : '');
+  else if (sincronizando) el.innerHTML = '\ud83d\udd04 Enviando\u2026';
+  else if (F.necesitaLogin) el.innerHTML = '<button type="button" id="btnRelogin">\ud83d\udd11 Ingresar de nuevo</button>';
+  else if (n) el.innerHTML = '<button type="button" id="btnSyncAhora">\u23f3 ' + n + ' por enviar</button>';
+  else el.innerHTML = '\u2705 Al d\u00eda';
+  var b = $('btnRelogin'); if (b) b.onclick = function () { salir(); $('loginError').textContent = 'Tu sesi\u00f3n venci\u00f3. Ingresa de nuevo para enviar lo pendiente.'; };
   var b2 = $('btnSyncAhora'); if (b2) b2.onclick = function () { sincronizar(); };
 }
 
@@ -227,7 +227,7 @@ function mostrarTareas() {
     return '<button class="tarea" data-tarea="' + esc(t.ID) + '">' +
       '<div class="tarea-fila"><b>' + fechaCorta(t.FECHA) + '</b>' + hoy + chip + (p && p._sucio ? '<span class="chip e-SYNC">Por enviar</span>' : '') + '</div>' +
       '<div class="tarea-zona">' + esc(t.ZONA) + '</div>' +
-      '<div class="tarea-det">Vuelta ' + esc(t.VUELTA) + ' · ' + esc(t.ESTABLECIMIENTO) + ' · ' + esc(t.DISTRITO) + '</div>' +
+      '<div class="tarea-det">Vuelta ' + esc(t.VUELTA) + ' \u00b7 ' + esc(t.ESTABLECIMIENTO) + ' \u00b7 ' + esc(t.DISTRITO) + '</div>' +
       '<div class="tarea-det">' + (n ? '<b>' + n + '</b> vivienda' + (n === 1 ? '' : 's') + ' registrada' + (n === 1 ? '' : 's') : 'Ninguna vivienda registrada') + '</div>' +
       '</button>';
   }).join('');
@@ -252,10 +252,10 @@ function asegurarPlanilla() {
 function marcarCambio(p) { p._sucio = true; delete p._err; guardarLocal(); pintarSync(); programarSync(); pintarGuardado(); }
 function pintarGuardado(extra) {
   var el = $('estadoGuardado'); if (!el) return;
-  el.textContent = '💾 Guardado en el celular a las ' + hora() + (extra || '');
+  el.textContent = '\ud83d\udcbe Guardado en el celular a las ' + hora() + (extra || '');
 }
 
-/* ---------- Respaldo de lo que se está escribiendo (por si se apaga el celular) ---------- */
+/* ---------- Respaldo de lo que se est\u00e1 escribiendo (por si se apaga el celular) ---------- */
 function kBorr() { return 'fum_borr_' + (F.fum ? F.fum.ID : '') + '_' + F.actual; }
 function guardarBorrador() {
   if (!F.actual || $('vPlanilla').hidden || $('bloqueNueva').hidden) return;
@@ -267,9 +267,9 @@ function borrarBorrador() { try { localStorage.removeItem(kBorr()); } catch (e) 
 var tEquipo;
 function guardarAvance() {
   guardarDatosEquipo(); guardarBorrador(); guardarLocal();
-  if (navigator.onLine && pendientes().length) { pintarGuardado(' · enviando…'); sincronizar(true).then(function () { pintarGuardado(pendientes().length ? ' · se enviará al haber señal' : ' · y en el servidor ✔'); }); }
-  else pintarGuardado(navigator.onLine ? ' · y en el servidor ✔' : ' · se enviará al haber señal');
-  avisar('💾 Avance guardado. Aunque se apague el celular no se pierde.');
+  if (navigator.onLine && pendientes().length) { pintarGuardado(' \u00b7 enviando\u2026'); sincronizar(true).then(function () { pintarGuardado(pendientes().length ? ' \u00b7 se enviar\u00e1 al haber se\u00f1al' : ' \u00b7 y en el servidor \u2714'); }); }
+  else pintarGuardado(navigator.onLine ? ' \u00b7 y en el servidor \u2714' : ' \u00b7 se enviar\u00e1 al haber se\u00f1al');
+  avisar('\ud83d\udcbe Avance guardado. Aunque se apague el celular no se pierde.');
 }
 
 function abrirTarea(id, refresco) {
@@ -279,7 +279,7 @@ function abrirTarea(id, refresco) {
   F.actual = id;
   var p = planillaDe(id), ed = editable(t, p);
   $('vTareas').hidden = true; $('vPlanilla').hidden = false; $('totales').hidden = false;
-  $('btnAtras').hidden = false; $('tituloBarra').textContent = 'Vuelta ' + t.VUELTA + ' · ' + fechaCorta(t.FECHA).slice(0, 5);
+  $('btnAtras').hidden = false; $('tituloBarra').textContent = 'Vuelta ' + t.VUELTA + ' \u00b7 ' + fechaCorta(t.FECHA).slice(0, 5);
 
   $('cabTarea').innerHTML =
     (t.MOTIVO ? '<span class="cab-motivo">CONTROL DE: ' + esc(t.MOTIVO) + '</span>' : '') +
@@ -291,17 +291,17 @@ function abrirTarea(id, refresco) {
     '<div><dt>Establecimiento</dt><dd>' + esc(t.ESTABLECIMIENTO) + '</dd></div>' +
     (t.MICRORED ? '<div><dt>Microred</dt><dd>' + esc(t.MICRORED) + '</dd></div>' : '') +
     (t.JEFE_BRIGADA ? '<div><dt>J. de brigada</dt><dd>' + esc(t.JEFE_BRIGADA) + '</dd></div>' : '') +
-    '<div><dt>Nebulizador</dt><dd id="cabNebulizador">' + esc(nebulizadorDe(planillaDe(id)) || '— falta —') + '</dd></div>' +
+    '<div><dt>Nebulizador</dt><dd id="cabNebulizador">' + esc(nebulizadorDe(planillaDe(id)) || '\u2014 falta \u2014') + '</dd></div>' +
     '<div><dt>Registrador</dt><dd>' + esc((planillaDe(id) || {}).FUMIGADOR || F.fum.NOMBRE) + '</dd></div>' +
-    '</dl>' + (t.OBSERVACIONES ? '<p class="cab-obs">📝 ' + esc(t.OBSERVACIONES) + '</p>' : '');
+    '</dl>' + (t.OBSERVACIONES ? '<p class="cab-obs">\ud83d\udcdd ' + esc(t.OBSERVACIONES) + '</p>' : '');
 
   $('avisoDevuelta').hidden = !(p && p.ESTADO === 'DEVUELTA');
-  if (p && p.ESTADO === 'DEVUELTA') $('avisoDevuelta').innerHTML = '↩ Tu jefe te devolvió esta planilla para corregir' + (p.NOTA_JEFE ? ': <b>' + esc(p.NOTA_JEFE) + '</b>' : '.') + ' Corrige y vuelve a enviarla.';
+  if (p && p.ESTADO === 'DEVUELTA') $('avisoDevuelta').innerHTML = '\u21a9 Tu jefe te devolvi\u00f3 esta planilla para corregir' + (p.NOTA_JEFE ? ': <b>' + esc(p.NOTA_JEFE) + '</b>' : '.') + ' Corrige y vuelve a enviarla.';
   $('avisoCerrada').hidden = ed;
-  if (!ed) $('avisoCerrada').innerHTML = p && p.ESTADO === 'APROBADA' ? '✅ Planilla aprobada por el jefe. Ya está en el consolidado.' :
-    p && p.ESTADO === 'ENVIADA' ? (p._sucio ? '⏳ Lista para enviar: se mandará al jefe en cuanto haya señal.' : '📨 Enviada al jefe de brigada. Si necesitas corregir algo, pídele que te la devuelva.') :
-    '🔒 Esta tarea ya fue cerrada por el jefe.';
-  if (p && p._err) { $('avisoCerrada').hidden = false; $('avisoCerrada').innerHTML = '⚠️ ' + esc(p._err); }
+  if (!ed) $('avisoCerrada').innerHTML = p && p.ESTADO === 'APROBADA' ? '\u2705 Planilla aprobada por el jefe. Ya est\u00e1 en el consolidado.' :
+    p && p.ESTADO === 'ENVIADA' ? (p._sucio ? '\u23f3 Lista para enviar: se mandar\u00e1 al jefe en cuanto haya se\u00f1al.' : '\ud83d\udce8 Enviada al jefe de brigada. Si necesitas corregir algo, p\u00eddele que te la devuelva.') :
+    '\ud83d\udd12 Esta tarea ya fue cerrada por el jefe.';
+  if (p && p._err) { $('avisoCerrada').hidden = false; $('avisoCerrada').innerHTML = '\u26a0\ufe0f ' + esc(p._err); }
 
   // datos del equipo
   var d = p || asegurarPlanillaVista();
@@ -315,17 +315,17 @@ function abrirTarea(id, refresco) {
 
   $('bloqueNueva').hidden = !ed;
   $('btnEnviar').hidden = !ed; $('btnGuardarAvance').hidden = !ed;
-  $('estadoGuardado').textContent = p && p._sucio ? '💾 Guardado en el celular · falta enviar al servidor' : (p ? '✔ Guardado en el celular y en el servidor' : '');
+  $('estadoGuardado').textContent = p && p._sucio ? '\ud83d\udcbe Guardado en el celular \u00b7 falta enviar al servidor' : (p ? '\u2714 Guardado en el celular y en el servidor' : '');
   pintarViviendas();
   prepararNueva();
 }
-// Valores para mostrar cuando aún no existe planilla (sin crearla)
+// Valores para mostrar cuando a\u00fan no existe planilla (sin crearla)
 function asegurarPlanillaVista() {
   var ult = {}; try { ult = JSON.parse(localStorage.getItem('fum_ultimo_equipo')) || {}; } catch (e) {}
   var ins = ult.INSECTICIDA || F.listas.insecticidas[0] || '';
   return { NEBULIZADOR: ult.NEBULIZADOR || '', INSECTICIDA: ins, TIPO_INSECTICIDA: ult.TIPO_INSECTICIDA || tipoDe(ins), CONCENTRACION: ult.CONCENTRACION || '' };
 }
-/* Nebulizador: el que maneja el equipo. Las planillas antiguas lo tenían en FUMIGADOR_2 */
+/* Nebulizador: el que maneja el equipo. Las planillas antiguas lo ten\u00edan en FUMIGADOR_2 */
 function nebulizadorDe(p) { return p ? (p.NEBULIZADOR || p.FUMIGADOR_2 || '') : ''; }
 function llenarNebulizadores() {
   var yo = F.fum ? F.fum.NOMBRE : '';
@@ -336,8 +336,8 @@ function pintarResumenDatos(d) {
   var neb = nebulizadorDe(d), partes = [];
   partes.push(neb ? 'Neb.: ' + neb : 'falta nebulizador');
   partes.push(d.INSECTICIDA ? d.INSECTICIDA + (d.CONCENTRACION ? ' ' + d.CONCENTRACION : '') : 'falta insecticida');
-  $('resumenDatos').textContent = '· ' + partes.join(' · ');
-  var c = $('cabNebulizador'); if (c) c.textContent = neb || '— falta —';
+  $('resumenDatos').textContent = '\u00b7 ' + partes.join(' \u00b7 ');
+  var c = $('cabNebulizador'); if (c) c.textContent = neb || '\u2014 falta \u2014';
 }
 function tipoDe(nombre) { var m = /\b(EC|EW|SC|UL|ULV|CS|WP|SL)$/i.exec(String(nombre || '').trim()); return m ? m[1].toUpperCase() : ''; }
 function llenarInsecticidas(actual) {
@@ -368,14 +368,14 @@ function prepararNueva() {
   var p = planillaDe(F.actual), vv = p ? p.VIVIENDAS || [] : [];
   if (F.editIdx !== null && vv[F.editIdx]) {
     var v = vv[F.editIdx];
-    $('tituloNueva').innerHTML = '✏️ Editando vivienda N° ' + (F.editIdx + 1);
+    $('tituloNueva').innerHTML = '\u270f\ufe0f Editando vivienda N\u00b0 ' + (F.editIdx + 1);
     $('vSector').value = v.SECTOR || ''; $('vManzana').value = v.MANZANA || '';
     $('vDireccion').value = v.DIRECCION || ''; $('vResidentes').value = v.RESIDENTES || 0;
     $('btnCancelarEdicion').hidden = false;
     document.querySelectorAll('#condiciones button').forEach(function (b) { b.classList.toggle('marcada', b.dataset.cond === v.CONDICION); });
   } else {
     F.editIdx = null;
-    $('tituloNueva').innerHTML = 'Vivienda N° <span id="numNueva">' + (vv.length + 1) + '</span>';
+    $('tituloNueva').innerHTML = 'Vivienda N\u00b0 <span id="numNueva">' + (vv.length + 1) + '</span>';
     var ult = vv[vv.length - 1];
     if (ult) { $('vSector').value = ult.SECTOR || ''; $('vManzana').value = ult.MANZANA || ''; }
     $('vDireccion').value = ''; $('vResidentes').value = 0;
@@ -383,7 +383,7 @@ function prepararNueva() {
     if (br && br.editIdx === null && br.DIRECCION && editable(tareaActual(), p)) {
       $('vSector').value = br.SECTOR || ''; $('vManzana').value = br.MANZANA || '';
       $('vDireccion').value = br.DIRECCION; $('vResidentes').value = br.RESIDENTES || 0;
-      avisar('↩ Recuperamos la vivienda que estabas escribiendo. Marca su condición para guardarla.');
+      avisar('\u21a9 Recuperamos la vivienda que estabas escribiendo. Marca su condici\u00f3n para guardarla.');
     }
     $('btnCancelarEdicion').hidden = true;
     document.querySelectorAll('#condiciones button').forEach(function (b) { b.classList.remove('marcada'); });
@@ -392,7 +392,7 @@ function prepararNueva() {
 
 function registrarVivienda(cond) {
   var dir = $('vDireccion').value.trim();
-  if (!dir) { avisar('Escribe la dirección o el nombre del jefe de familia.', true); $('vDireccion').focus(); return; }
+  if (!dir) { avisar('Escribe la direcci\u00f3n o el nombre del jefe de familia.', true); $('vDireccion').focus(); return; }
   var p = asegurarPlanilla();
   p.VIVIENDAS = p.VIVIENDAS || [];
   var v = {
@@ -402,31 +402,31 @@ function registrarVivienda(cond) {
   var msg;
   if (F.editIdx !== null && p.VIVIENDAS[F.editIdx]) {
     v.HORA = p.VIVIENDAS[F.editIdx].HORA || hora();
-    p.VIVIENDAS[F.editIdx] = v; msg = 'Vivienda N° ' + (F.editIdx + 1) + ' corregida.';
+    p.VIVIENDAS[F.editIdx] = v; msg = 'Vivienda N\u00b0 ' + (F.editIdx + 1) + ' corregida.';
     F.editIdx = null;
   } else {
-    v.HORA = hora(); p.VIVIENDAS.push(v); msg = 'Vivienda N° ' + p.VIVIENDAS.length + ' · ' + COND[cond].txt;
+    v.HORA = hora(); p.VIVIENDAS.push(v); msg = 'Vivienda N\u00b0 ' + p.VIVIENDAS.length + ' \u00b7 ' + COND[cond].txt;
   }
   if (navigator.vibrate) navigator.vibrate(40);
   borrarBorrador();
   marcarCambio(p);
-  avisar('✔ ' + msg);
+  avisar('\u2714 ' + msg);
   pintarViviendas(); prepararNueva();
   $('vDireccion').focus();
 }
 
 function pintarViviendas() {
   var t = tareaActual(), p = planillaDe(F.actual), vv = p ? p.VIVIENDAS || [] : [], ed = editable(t, p);
-  if (!vv.length) $('listaViviendas').innerHTML = '<div class="vacio">Aún no registras viviendas.</div>';
+  if (!vv.length) $('listaViviendas').innerHTML = '<div class="vacio">A\u00fan no registras viviendas.</div>';
   else {
     var html = '';
     for (var i = vv.length - 1; i >= 0; i--) {
       var v = vv[i], c = COND[v.CONDICION] || { txt: v.CONDICION, clase: '' };
       html += '<div class="viv' + (F.editIdx === i ? ' editando' : '') + '">' +
         '<span class="viv-n">' + (i + 1) + '</span>' +
-        '<div class="viv-txt"><b>' + esc(v.DIRECCION) + '</b><small>' + (v.SECTOR ? 'Sector ' + esc(v.SECTOR) + ' · ' : '') + (v.MANZANA ? 'Mz ' + esc(v.MANZANA) + ' · ' : '') + v.RESIDENTES + ' resid.' + (v.HORA ? ' · ' + esc(v.HORA) : '') + '</small></div>' +
+        '<div class="viv-txt"><b>' + esc(v.DIRECCION) + '</b><small>' + (v.SECTOR ? 'Sector ' + esc(v.SECTOR) + ' \u00b7 ' : '') + (v.MANZANA ? 'Mz ' + esc(v.MANZANA) + ' \u00b7 ' : '') + v.RESIDENTES + ' resid.' + (v.HORA ? ' \u00b7 ' + esc(v.HORA) : '') + '</small></div>' +
         '<span class="chip ' + c.clase + '">' + c.txt + '</span>' +
-        (ed ? '<span class="viv-acc"><button data-editar="' + i + '" aria-label="Editar">✏️</button><button data-borrar="' + i + '" aria-label="Borrar">🗑</button></span>' : '') +
+        (ed ? '<span class="viv-acc"><button data-editar="' + i + '" aria-label="Editar">\u270f\ufe0f</button><button data-borrar="' + i + '" aria-label="Borrar">\ud83d\uddd1</button></span>' : '') +
         '</div>';
     }
     $('listaViviendas').innerHTML = html;
@@ -439,7 +439,7 @@ function pintarTotales(vv) {
   vv.forEach(function (v) { s[v.CONDICION] = (s[v.CONDICION] || 0) + 1; res += Number(v.RESIDENTES) || 0; });
   $('totales').innerHTML =
     '<div><b>' + vv.length + '</b><small>Total</small></div>' +
-    '<div class="t-neb"><b>' + s.NEB_FRIO + '</b><small>Frío</small></div>' +
+    '<div class="t-neb"><b>' + s.NEB_FRIO + '</b><small>Fr\u00edo</small></div>' +
     '<div class="t-neb"><b>' + s.NEB_CALIENTE + '</b><small>Caliente</small></div>' +
     '<div class="t-cer"><b>' + s.CERRADA + '</b><small>Cerrada</small></div>' +
     '<div class="t-ren"><b>' + s.RENUENTE + '</b><small>Renuente</small></div>' +
@@ -450,7 +450,7 @@ function pintarTotales(vv) {
 function borrarVivienda(i) {
   var p = planillaDe(F.actual); if (!p) return;
   var v = p.VIVIENDAS[i];
-  if (!confirm('¿Borrar la vivienda N° ' + (i + 1) + ' (' + v.DIRECCION + ')? Las siguientes se vuelven a numerar.')) return;
+  if (!confirm('\u00bfBorrar la vivienda N\u00b0 ' + (i + 1) + ' (' + v.DIRECCION + ')? Las siguientes se vuelven a numerar.')) return;
   p.VIVIENDAS.splice(i, 1);
   if (F.editIdx === i) F.editIdx = null; else if (F.editIdx !== null && F.editIdx > i) F.editIdx--;
   marcarCambio(p); pintarViviendas(); prepararNueva();
@@ -459,14 +459,14 @@ function borrarVivienda(i) {
 function enviarPlanilla() {
   var p = planillaDe(F.actual), t = tareaActual();
   if (!p || !(p.VIVIENDAS || []).length) { avisar('Registra al menos una vivienda antes de enviar.', true); return; }
-  if (!nebulizadorDe(p)) { $('bloqueDatos').open = true; avisar('Escribe quién fue el nebulizador (el que manejó el equipo).', true); $('pNebulizador').focus(); return; }
+  if (!nebulizadorDe(p)) { $('bloqueDatos').open = true; avisar('Escribe qui\u00e9n fue el nebulizador (el que manej\u00f3 el equipo).', true); $('pNebulizador').focus(); return; }
   if (!p.INSECTICIDA) { $('bloqueDatos').open = true; avisar('Completa el nombre del insecticida.', true); $('pInsecticida').focus(); return; }
   var vv = p.VIVIENDAS, neb = vv.filter(function (v) { return /^NEB_/.test(v.CONDICION); }).length;
-  if (!confirm('¿Terminar y enviar tu planilla al jefe?\n\n' + t.ZONA + ' · Vuelta ' + t.VUELTA + '\nNebulizador: ' + nebulizadorDe(p) + '\nRegistrador: ' + p.FUMIGADOR + '\nViviendas: ' + vv.length + ' (nebulizadas ' + neb + ')\n\nDespués ya no podrás modificarla, salvo que el jefe te la devuelva.')) return;
+  if (!confirm('\u00bfTerminar y enviar tu planilla al jefe?\n\n' + t.ZONA + ' \u00b7 Vuelta ' + t.VUELTA + '\nNebulizador: ' + nebulizadorDe(p) + '\nRegistrador: ' + p.FUMIGADOR + '\nViviendas: ' + vv.length + ' (nebulizadas ' + neb + ')\n\nDespu\u00e9s ya no podr\u00e1s modificarla, salvo que el jefe te la devuelva.')) return;
   p._estadoPrevio = p.ESTADO; p.ESTADO = 'ENVIADA'; p._enviar = true;
   marcarCambio(p); clearTimeout(tSync);
   abrirTarea(F.actual, true);
-  if (!navigator.onLine) avisar('Sin señal: la planilla se enviará sola cuando vuelva el internet.');
+  if (!navigator.onLine) avisar('Sin se\u00f1al: la planilla se enviar\u00e1 sola cuando vuelva el internet.');
   sincronizar();
 }
 
@@ -507,7 +507,7 @@ document.addEventListener('DOMContentLoaded', function () {
   window.addEventListener('offline', pintarSync);
   setInterval(function () { if (navigator.onLine && pendientes().length) sincronizar(true); }, 60000);
 
-  // Para abrir sin internet y poder instalarla como aplicación
+  // Para abrir sin internet y poder instalarla como aplicaci\u00f3n
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   prepararInstalacion();
 
@@ -516,8 +516,8 @@ document.addEventListener('DOMContentLoaded', function () {
   if (s && s.token && s.fum) { F.token = s.token; F.fum = s.fum; iniciar(); }
 });
 
-/* ---------- Instalar como aplicación ----------
-   Android (Chrome): aparece el botón "Instalar".  iPhone (Safari): se explica cómo agregarla. */
+/* ---------- Instalar como aplicaci\u00f3n ----------
+   Android (Chrome): aparece el bot\u00f3n "Instalar".  iPhone (Safari): se explica c\u00f3mo agregarla. */
 var promptInstalar = null;
 function yaInstalada() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
 function mostrarBotonInstalar(si) { $('cajaInstalar').hidden = !si; $('btnInstalar2').hidden = !si; }
@@ -531,11 +531,11 @@ function prepararInstalacion() {
   }
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault(); promptInstalar = e; mostrarBotonInstalar(true);
-    $('ayudaInstalar').textContent = 'Queda un ícono en tu pantalla y se abre aunque no tengas señal.';
+    $('ayudaInstalar').textContent = 'Queda un \u00edcono en tu pantalla y se abre aunque no tengas se\u00f1al.';
   });
-  window.addEventListener('appinstalled', function () { mostrarBotonInstalar(false); avisar('✔ Aplicación instalada. Búscala en tu pantalla de inicio.'); });
+  window.addEventListener('appinstalled', function () { mostrarBotonInstalar(false); avisar('\u2714 Aplicaci\u00f3n instalada. B\u00fascala en tu pantalla de inicio.'); });
   function instalar() {
-    if (!promptInstalar) { avisar('En el menú de Chrome (⋮) elige "Instalar aplicación" o "Agregar a pantalla principal".'); return; }
+    if (!promptInstalar) { avisar('En el men\u00fa de Chrome (\u22ee) elige "Instalar aplicaci\u00f3n" o "Agregar a pantalla principal".'); return; }
     promptInstalar.prompt();
     promptInstalar.userChoice.then(function () { promptInstalar = null; mostrarBotonInstalar(false); });
   }

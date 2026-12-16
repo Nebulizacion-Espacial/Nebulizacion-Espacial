@@ -187,7 +187,7 @@
     </form>
   </main>
 
-  <!-- FUMIGADORES: tareas, planillas casa por casa y aprobación -->
+  <!-- FUMIGADORES: tareas, planillas casa por casa y aprobacion -->
   <main id="vista-fumigadores" class="vista" hidden>
     <nav class="sub-pestanas" id="subFum">
       <button class="sub activa" data-sub="revisar">Planillas por revisar <b id="cuentaRevisar"></b></button>
@@ -287,7 +287,7 @@
     </section>
   </main>
 
-  <!-- PRODUCCIÓN POR FUMIGADOR (planillas Formato 11 de Aedes360 + planillas aprobadas del sistema) -->
+  <!-- PRODUCCION POR FUMIGADOR (planillas Formato 11 de Aedes360 + planillas aprobadas del sistema) -->
   <main id="vista-produccion" class="vista" hidden>
     <nav class="sub-pestanas pr-barra" id="prSubs">
       <button class="sub activa" data-prsub="resumen">Resumen</button>
@@ -296,6 +296,7 @@
       <span class="pr-botones">
         <label class="btn btn-primario btn-mini" for="prArchivos" title="Excel Formato 11 de Aedes360 (puedes elegir varios). No se duplican.">&#8679; Subir Excel de Aedes360</label>
         <input type="file" id="prArchivos" accept=".xlsx,.xls" multiple hidden>
+        <button type="button" class="btn btn-primario btn-mini" id="pcAbrir" title="Suma las planillas de Aedes360 por localidad, sector y vuelta y las pasa al Panel y al consolidado">&#10140; Pasar al consolidado</button>
         <button type="button" class="btn btn-claro btn-mini" id="prDescargar">&#8681; Descargar Excel</button>
         <button type="button" class="btn btn-claro btn-mini" id="prActualizar" title="Actualizar">&#8635;</button>
       </span>
@@ -359,6 +360,18 @@
     </div>
   </div>
 
+  <!-- Pasar las planillas de Aedes360 al consolidado (pasar-consolidado.js) -->
+  <div id="pcModal" class="modal" hidden>
+    <div class="modal-caja">
+      <div class="modal-cab"><h2>Pasar planillas de Aedes360 al consolidado</h2><button class="btn btn-claro btn-mini" id="pcCerrar">Cerrar</button></div>
+      <div id="pcContenido"></div>
+      <div class="botones">
+        <button type="button" class="btn btn-claro" id="pcCancelar">Cancelar</button>
+        <button type="button" class="btn btn-primario" id="pcGuardar">Pasar al consolidado</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Detalle de planilla (casa por casa, imprimible) -->
   <div id="modalPlanilla" class="modal" hidden>
     <div class="modal-caja">
@@ -382,5 +395,6 @@
 <script src="script.js"></script>
 <script src="fumigadores-jefe.js"></script>
 <script src="produccion.js"></script>
+<script src="pasar-consolidado.js"></script>
 </body>
 </html>
