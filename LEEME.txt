@@ -118,3 +118,30 @@ SI CAMBIAS Codigo.gs
      o pasan mas de 30 dias sin trabajo en ese sector.
   PARA ESTO SI HAY QUE ACTUALIZAR Codigo.gs: pegalo en Apps Script, guarda y en
   Implementar > Administrar implementaciones > editar > Nueva version. La URL no cambia.
+
+9. VUELTAS PROGRAMADAS, "CONTROL DE" Y LOCALIDADES GUARDADAS (NUEVO)
+  a) Control de vueltas: cada vuelta que falta muestra su fecha programada (4 dias despues de la
+     vuelta anterior, como Aedes360). Si ya paso la fecha y no hay registro sale en rojo "Atrasada"
+     y tambien en una alerta del Panel, con el boton "Registrar motivo".
+     Para cambiar los 4 dias: en la hoja CONFIG agrega la clave DIAS_ENTRE_VUELTAS con el numero.
+  b) "Control de" (CERCO, CONTROL DE BROTE...): nuevo campo en Nuevo registro y nuevo filtro en el Panel.
+     El consolidado descargado sale con el filtro elegido (por ejemplo solo CERCO).
+     Las opciones son las de Fumigadores > Listas. En un registro nuevo se copia de la otra vuelta de la zona.
+     Los registros antiguos lo toman de Observaciones ("Control de: ..." o "AEDES360 F11: ...").
+     Lo que pasa desde Aedes360 y lo que apruebas de los fumigadores ya lo trae.
+     La hoja REGISTROS tiene una columna nueva al final: CONTROL_DE (se crea sola).
+  c) Pasar al consolidado: el distrito, establecimiento y programadas de cada localidad se guardan
+     en Google Sheets (CONFIG, clave MAPA_LOCALIDADES): ya no hay que volver a escribirlos en otra PC.
+  Hay que actualizar Codigo.gs (Nueva version), como en el paso 8.
+
+10. PEGAR DESDE AEDES360 (NUEVO, en vez de descargar tantos Formato 11)
+  En Produccion pulsa "Pegar desde Aedes360":
+  a) En Aedes360 abre "Reportes" de la intervencion. Haz UN CLIC sobre un nombre dentro de esa ventana
+     (sin arrastrar, porque si sueltas el mouse fuera la ventana se cierra), luego Ctrl+A y Ctrl+C.
+  b) Pega en el cuadro del sistema (Ctrl+V). Se copia toda la pagina: el sistema toma solo las filas
+     de los reportes y reconoce de que intervencion son comparando sus totales con los de Aedes360
+     (llena solo localidad, sector, Control de, programadas e insecticida). Si no la reconoce, escribelos.
+  c) "Revisar y guardar" muestra la vista previa de siempre: Guardar.
+  Una pegada por intervencion. Lo que ya estaba (por Formato 11 o por otra pegada) no se duplica.
+  Se guarda la hora en Observaciones. Lo que la ventana de Reportes no trae: registrador, equipo,
+  manzanas y gasolina (si los necesitas, usa el Formato 11 de ese dia).

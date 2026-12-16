@@ -10,7 +10,7 @@
    Usa funciones de script.js y produccion.js: api, $, esc, avisar, cargando, fmt, fechaCorta, ordV,
    diasEntre, DIAS_CORTE, ESTADO, recargar, prFiltradas, prClaveTxt, prN.
    ========================================================= */
-var PC = { grupos: [] };
+var PC = { grupos: [], mapaSrv: null }; // mapaSrv: localidades guardadas en Google Sheets (null = Codigo.gs antiguo)
 var PC_MAPA_KEY = 'neb_mapa_localidades';
 
 function pcTxt(s) { return prClaveTxt(s); } // mayusculas, sin tildes, espacios simples
@@ -18,8 +18,23 @@ function pcCod(s) { return pcTxt(s).replace(/[^A-Z0-9]+/g, ''); }
 function pcSinArticulo(s) { return pcTxt(s).replace(/^(LA|EL|LOS|LAS) /, ''); }
 function pcId(loc, sec, v, ini) { return 'AED-' + pcCod(loc) + '-' + pcCod(sec) + '-' + pcCod(v) + '-' + String(ini || '').replace(/-/g, ''); }
 function pcEsAedes(r) { return /^AED-/.test(String(r.ID || '')); }
-function pcLeerMapa() { try { return JSON.parse(localStorage.getItem(PC_MAPA_KEY)) || {}; } catch (e) { return {}; } }
-function pcGuardarMapa(m) { try { localStorage.setItem(PC_MAPA_KEY, JSON.stringify(m)); } catch (e) {} }
+function pcLeerLocal() { try { return JSON.parse(localStorage.getItem(PC_MAPA_KEY)) || {}; } catch (e) { return {}; } }
+/* Lo guardado en Google Sheets manda; lo que solo estaba en este equipo se suma */
+function pcLeerMapa() {
+  var m = JSON.parse(JSON.stringify(PC.mapaSrv || {})), loc = pcLeerLocal();
+  Object.keys(loc).forEach(function (k) { if (!m[k]) m[k] = loc[k]; });
+  return m;
+}
+function pcCargarMapa(json) {
+  if (json === undefined) { PC.mapaSrv = null; return; }
+  try { PC.mapaSrv = JSON.parse(json || '{}') || {}; } catch (e) { PC.mapaSrv = {}; }
+}
+async function pcGuardarMapa(m) {
+  try { localStorage.setItem(PC_MAPA_KEY, JSON.stringify(m)); } catch (e) {}
+  if (PC.mapaSrv === null) return; // Codigo.gs antiguo: queda solo en este equipo
+  try { var j = await api('prMapa', { datos: JSON.stringify(m) }); pcCargarMapa(j.mapa); }
+  catch (e) { if (/no reconocida/i.test(e.message || '')) PC.mapaSrv = null; }
+}
 
 /* ---------- Agrupar las planillas en intervenciones ---------- */
 function pcAgrupar(filas) {
@@ -217,7 +232,8 @@ async function pcGuardar() {
       VIV_PRO: pro, VIV_NEB: g.neb, VIV_CER: g.cer, VIV_REN: g.ren, VIV_DESH: g.desh,
       MZ_PRO: ex.MZ_PRO === undefined ? '' : ex.MZ_PRO, MZ_NEB: ex.MZ_NEB === undefined ? '' : ex.MZ_NEB,
       EQ_PORT_FRIO: g.eqFrio || '', EQ_PORT_CALIENTE: g.eqCal || '', EQ_PESADO_FRIO: '', EQ_PESADO_CALIENTE: '',
-      FECHA_INICIO: g.ini, FECHA_TERMINO: g.fin, OBSERVACIONES: obs
+      FECHA_INICIO: g.ini, FECHA_TERMINO: g.fin, OBSERVACIONES: obs,
+      CONTROL_DE: ex.CONTROL_DE || (typeof vaMapControl === 'function' ? vaMapControl(g.motivo) : normTxt(g.motivo))
     }, pcGasto(pro));
     Object.keys(o).forEach(function (c) { if (o[c] === null) o[c] = ''; });
     (p.exist ? cambios : nuevos).push(o);
@@ -238,7 +254,7 @@ async function pcGuardar() {
     var imp = 0;
     if (nuevos.length) { var j = await api('importar', { registros: nuevos }); imp = j.importados !== undefined ? j.importados : nuevos.length; }
     for (var i = 0; i < cambios.length; i++) await api('guardar', { registro: cambios[i] });
-    pcGuardarMapa(mapa);
+    await pcGuardarMapa(mapa);
     $('pcModal').hidden = true;
     await recargar();
     avisar((nuevos.length ? nuevos.length + ' intervenci\u00f3n(es) nueva(s)' : '') + (nuevos.length && cambios.length ? ' y ' : '') +

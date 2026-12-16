@@ -207,6 +207,7 @@ async function prCargar(silencioso) {
     PR.filas = (j.filas || []).map(function (r) { PR_NUM.forEach(function (c) { r[c] = prNumCelda(r[c]); }); return r; });
     PR.cargado = true;
     if (typeof vnAplicar === 'function') vnAplicar(PR.filas, j.alias); // nombres unidos (validaciones.js)
+    if (typeof pcCargarMapa === 'function') pcCargarMapa(j.mapa);      // localidades de Aedes360 (pasar-consolidado.js)
     prFiltros(); prPintar();
   } catch (e) { avisar(e.message, true); }
   if (!silencioso) cargando(false);

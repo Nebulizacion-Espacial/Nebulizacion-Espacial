@@ -391,8 +391,13 @@ estadoSectores = function (lista) {
       } else if (mot[v]) celdas.push({ v: v, est: 'no', m: mot[v] });
       else celdas.push({ v: v, est: 'pend' });
     }
-    celdas.forEach(function (x) { if (x.est === 'pend') faltan.push(x.v); if (x.est === 'avance') faltan.push(x.v + ' (en avance)'); });
-    return { k: c.k, muestra: c.grupos[0] || c.solo, ini: c.ini, fin: c.fin, celdas: celdas, pro: pro, faltan: faltan };
+    vaProgramar(celdas);
+    celdas.forEach(function (x) {
+      if (x.est === 'pend') faltan.push(x.v + (x.atrasada ? ' (atrasada)' : ''));
+      if (x.est === 'avance') faltan.push(x.v + ' (en avance)');
+    });
+    var ctl = ''; c.grupos.forEach(function (g) { if (!ctl) ctl = vaControlDe(g); });
+    return { k: c.k, muestra: c.grupos[0] || c.solo, ini: c.ini, fin: c.fin, celdas: celdas, pro: pro, faltan: faltan, control: ctl };
   });
 };
 
@@ -414,3 +419,160 @@ registrarMotivo = async function (idx, v) {
   } catch (e) { avisar(e.message, true); }
   cargando(false);
 };
+
+
+/* =========================================================
+   5) FECHA PROGRAMADA DE LAS VUELTAS QUE FALTAN
+   Cada vuelta se programa DIAS_ENTRE_VUELTAS dias despues de la anterior (como Aedes360: 4 dias).
+   Se puede cambiar en la hoja CONFIG con la clave DIAS_ENTRE_VUELTAS.
+   Atrasada = ya paso la fecha programada (hasta VA_DIAS_ATRASO dias; las mas antiguas solo se muestran).
+   ========================================================= */
+var VA_DIAS_ATRASO = 30;
+function vaDiasEntreVueltas() { var x = n(ESTADO.cfg.DIAS_ENTRE_VUELTAS); return x > 0 ? x : 4; }
+function vaSumarDias(f, d) {
+  var x = new Date(f + 'T12:00:00'); x.setDate(x.getDate() + d);
+  return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2);
+}
+function vaProgramar(celdas) {
+  var base = null, de = vaDiasEntreVueltas(), hoy = vaHoy();
+  celdas.forEach(function (x) {
+    if ((x.est === 'ok' || x.est === 'avance') && x.t && x.t.ini) { base = x.t.ini; return; }
+    if (!base) return;
+    var f = vaSumarDias(base, de);
+    base = f;
+    if (x.est !== 'pend') return;
+    x.fprog = f;
+    if (f < hoy) { var d = diasEntre(f, hoy); x.atrasada = d <= VA_DIAS_ATRASO; x.dias = d; }
+  });
+}
+
+/* Tabla de Control de vueltas (igual que la de script.js, con la fecha programada y las atrasadas en rojo) */
+tablaVueltas = function (lista) {
+  if (!asegurarSeccionVueltas()) return;
+  var ss = estadoSectores(lista).sort(function (a, b) { return (a.ini || '9').localeCompare(b.ini || '9') || a.k.localeCompare(b.k); });
+  ESTADO.vueltas = ss;
+  var nV = ss.reduce(function (m, x) { return Math.max(m, x.celdas.length); }, VUELTAS_META);
+  var cab = '<thead><tr><th>Distrito</th><th>Localidad (EESS)</th><th>Zona</th><th>Control de</th><th class="num">Programadas</th>';
+  for (var i = 0; i < nV; i++) cab += '<th style="text-align:center">Vuelta ' + ORDEN_VUELTA[i] + '</th>';
+  cab += '<th>Estado</th></tr></thead>';
+  var completos = 0, atrasadas = 0;
+  var filas = ss.map(function (x, idx) {
+    var r = x.muestra, td = '';
+    for (var i = 0; i < nV; i++) {
+      var c = x.celdas[i];
+      if (!c) { td += '<td></td>'; continue; }
+      if (c.est === 'ok') td += '<td style="text-align:center;background:#e8f5ec">\u2705<br><small>' + fechaCorta(c.t.ini).slice(0, 5) + (c.t.fin && c.t.fin !== c.t.ini ? ' al ' + fechaCorta(c.t.fin).slice(0, 5) : '') + ' \u00b7 ' + fmtPct(pct(c.t.neb, c.t.pro)) + '</small></td>';
+      else if (c.est === 'avance') td += '<td style="text-align:center;background:#fff7e0">\u23f3 En avance<br><small>faltan ' + fmt(c.t.novis) + ' de ' + fmt(c.t.pro) + '</small></td>';
+      else if (c.est === 'no') td += '<td style="text-align:center;background:#fdecea">\u26a0\ufe0f No realizada<br><small title="' + esc(c.m.OBSERVACIONES) + '">' + esc(String(c.m.OBSERVACIONES || '').slice(0, 60)) + '</small><br><button class="btn btn-claro btn-mini" type="button" data-quitar="' + esc(c.m.ID) + '">Quitar motivo</button></td>';
+      else {
+        if (c.atrasada) atrasadas++;
+        var prog = c.fprog ? '<br><small>' + (c.atrasada ? '<b>Atrasada</b> \u00b7 ' : 'Programada ') + fechaCorta(c.fprog).slice(0, 5) + (c.atrasada ? ' (' + c.dias + ' d\u00eda' + (c.dias === 1 ? '' : 's') + ')' : '') + '</small>' : '';
+        td += '<td style="text-align:center' + (c.atrasada ? ';background:#fdecea;color:#9c0006' : '') + '">' + (c.atrasada ? '\u23f0 Pendiente' : 'Pendiente') + prog +
+          '<br><button class="btn btn-claro btn-mini" type="button" data-motivo="' + idx + '" data-v="' + c.v + '">Registrar motivo</button></td>';
+      }
+    }
+    var ok = !x.faltan.length; if (ok) completos++;
+    return '<tr><td>' + esc(r.DISTRITO) + '</td><td>' + esc(r.ESTABLECIMIENTO) + '</td><td>' + esc(r.ZONA) + '</td><td>' + esc(x.control || vaControlDe(r) || '-') + '</td><td class="num">' + fmt(x.pro) + '</td>' + td +
+      '<td>' + (ok ? '<b style="color:#2f7d4f">Completo</b>' : 'Falta: ' + esc(x.faltan.join(', '))) + '</td></tr>';
+  }).join('');
+  $('tablaVueltas').innerHTML = cab + '<tbody>' + (filas || '<tr><td colspan="' + (nV + 6) + '">No hay intervenciones con estos filtros.</td></tr>') +
+    (ss.length ? '<tr class="total"><td colspan="' + (nV + 6) + '">' + completos + ' de ' + ss.length + ' intervenciones con sus vueltas completas' + (atrasadas ? ' \u00b7 <span style="color:#9c0006">' + atrasadas + ' vuelta' + (atrasadas === 1 ? '' : 's') + ' atrasada' + (atrasadas === 1 ? '' : 's') + '</span>' : '') + '</td></tr>' : '') + '</tbody>';
+};
+
+/* Alerta de vueltas atrasadas en el Panel (se agrega debajo de las otras alertas) */
+(function () {
+  var ant = vaPintarAlertas;
+  vaPintarAlertas = function () {
+    ant();
+    var cont = $('alertasPanel'); if (!cont) return;
+    var lista = [];
+    (ESTADO.vueltas || []).forEach(function (x, idx) {
+      x.celdas.forEach(function (c) { if (c.atrasada) lista.push({ x: x, c: c, idx: idx }); });
+    });
+    if (!lista.length) return;
+    lista.sort(function (a, b) { return a.c.fprog.localeCompare(b.c.fprog); });
+    var h = '<div class="va-panel"><div class="va-cab"><b>\u23f0 ' + lista.length + ' vuelta' + (lista.length === 1 ? '' : 's') + ' atrasada' + (lista.length === 1 ? '' : 's') + '</b>' +
+      '<span>Ya pas\u00f3 la fecha programada (' + vaDiasEntreVueltas() + ' d\u00edas despu\u00e9s de la vuelta anterior) y no hay registro</span></div><ul class="va-lista">' +
+      lista.map(function (o) {
+        var r = o.x.muestra;
+        return '<li>' + esc(r.ESTABLECIMIENTO) + ' \u00b7 ' + esc(r.ZONA || 'sin zona') + ' \u00b7 <b>vuelta ' + o.c.v + '</b> programada ' + fechaCorta(o.c.fprog) + ' (' + o.c.dias + ' d\u00eda' + (o.c.dias === 1 ? '' : 's') + ' de atraso) ' +
+          '<button type="button" class="btn btn-claro btn-mini" data-motivo-panel="' + o.idx + '" data-v="' + o.c.v + '">Registrar motivo</button></li>';
+      }).join('') + '</ul></div>';
+    cont.insertAdjacentHTML('beforeend', h); cont.hidden = false;
+  };
+})();
+
+/* =========================================================
+   6) CONTROL DE (cerco, control de brote...) como dato del registro
+   ========================================================= */
+function vaListaControl() {
+  var l = String(ESTADO.cfg.MOTIVOS || 'CONTROL DE BROTE|CERCO').split('|').map(normTxt).filter(String);
+  ESTADO.registros.forEach(function (r) { var c = normTxt(r.CONTROL_DE); if (c && l.indexOf(c) < 0) l.push(c); });
+  return l;
+}
+/* "cerco" -> CERCO, "brote" -> CONTROL DE BROTE (busca en la lista de opciones) */
+function vaMapControl(txt) {
+  var t = normTxt(txt).split(' / ')[0];
+  if (!t) return '';
+  var l = vaListaControl(), m = '';
+  l.forEach(function (o) { if (!m && (o === t || (' ' + o + ' ').indexOf(' ' + t + ' ') >= 0)) m = o; });
+  return m || t;
+}
+/* Control de de un registro: su campo; si esta vacio, lo que dice en Observaciones */
+function vaControlDe(r) {
+  if (!r) return '';
+  if (normTxt(r.CONTROL_DE)) return normTxt(r.CONTROL_DE);
+  var o = String(r.OBSERVACIONES || ''), m = /AEDES360 F11:\s*([^,;]+)/i.exec(o) || /Control de:\s*([^.;]+)/i.exec(o);
+  return m && !/SIN MOTIVO/i.test(m[1]) ? vaMapControl(m[1]) : '';
+}
+function vaOpcionesControl(actual) {
+  var sel = $('CONTROL_DE'); if (!sel) return;
+  var l = vaListaControl(); actual = normTxt(actual);
+  if (actual && l.indexOf(actual) < 0) l.push(actual);
+  sel.innerHTML = '<option value="">(sin dato)</option>' + l.map(function (o) { return '<option value="' + esc(o) + '">' + esc(o) + '</option>'; }).join('');
+}
+if (CAMPOS.indexOf('CONTROL_DE') < 0) CAMPOS.push('CONTROL_DE');
+(function () {
+  var abrirAnt = abrirFormulario;
+  abrirFormulario = function (id) {
+    var r = id ? ESTADO.registros.filter(function (x) { return x.ID === id; })[0] : null;
+    vaOpcionesControl(r ? vaControlDe(r) : '');
+    abrirAnt(id);
+    if (r && !normTxt(r.CONTROL_DE) && vaControlDe(r)) $('CONTROL_DE').value = vaControlDe(r); // lo trae de Observaciones
+  };
+  // Filtro "Control de" en el Panel (y en el consolidado descargado)
+  var llenarAnt = llenarFiltros;
+  llenarFiltros = function () {
+    llenarAnt();
+    var sel = $('fControl'); if (!sel) return;
+    var act = sel.value, vals = {}, sin = false;
+    ESTADO.registros.forEach(function (r) { if (noRealizada(r)) return; var c = vaControlDe(r); if (c) vals[c] = 1; else sin = true; });
+    sel.innerHTML = '<option value="">Todos</option>' + Object.keys(vals).sort().map(function (v) { return '<option value="' + esc(v) + '">' + esc(v) + '</option>'; }).join('') +
+      (sin ? '<option value="__SIN">(sin dato)</option>' : '');
+    if ([].some.call(sel.options, function (o) { return o.value === act; })) sel.value = act;
+  };
+  var filtAnt = filtrados;
+  filtrados = function () {
+    var l = filtAnt(), c = $('fControl') ? $('fControl').value : '';
+    if (!c) return l;
+    return l.filter(function (g) { var x = vaControlDe(g); return c === '__SIN' ? !x : x === c; });
+  };
+})();
+/* En un registro nuevo, "Control de" se copia de la otra vuelta de la misma zona */
+function vaSugerirControl() {
+  if (ESTADO.editandoId || !$('CONTROL_DE') || $('CONTROL_DE').value) return;
+  var o = leerFormulario(); if (!o.ESTABLECIMIENTO) return;
+  var ks = claveSector(o), ult = null;
+  ESTADO.registros.forEach(function (r) { if (!noRealizada(r) && claveSector(r) === ks && vaControlDe(r) && (!ult || (r.FECHA_INICIO || '') > (ult.FECHA_INICIO || ''))) ult = r; });
+  if (ult) { var v = vaControlDe(ult); if (![].some.call($('CONTROL_DE').options, function (x) { return x.value === v; })) $('CONTROL_DE').add(new Option(v, v)); $('CONTROL_DE').value = v; }
+}
+document.addEventListener('DOMContentLoaded', function () {
+  if ($('fControl')) $('fControl').addEventListener('change', dibujarPanel);
+  if ($('btnLimpiar')) $('btnLimpiar').addEventListener('click', function () { if ($('fControl').value) { $('fControl').value = ''; dibujarPanel(); } });
+  ['ESTABLECIMIENTO', 'ZONA', 'DISTRITO'].forEach(function (id) { if ($(id)) $(id).addEventListener('change', vaSugerirControl); });
+  var ap = $('alertasPanel');
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button[data-motivo-panel]');
+    if (b) registrarMotivo(+b.dataset.motivoPanel, b.dataset.v);
+  });
+});

@@ -82,3 +82,13 @@ tr.pr-gris td{color:#8a9a92}
 .vn-alias{display:inline-block;margin:2px 10px 2px 0;font-size:13px}
 #vnModal .modal-caja{max-width:1000px}
 
+/* ---------- Pegar desde Aedes360 (pegar-aedes.js) ---------- */
+#pgModal .modal-caja{max-width:900px}
+.pg-pasos{margin:0 0 10px;padding-left:20px;line-height:1.5;font-size:14px}
+#pgTexto{width:100%;box-sizing:border-box;font:13px/1.4 Consolas,monospace;padding:8px;border:1px solid var(--borde);border-radius:6px}
+.pg-estado{margin:6px 0 10px;font-size:14px}
+.pg-estado .mal{color:var(--rojo);font-weight:700}
+.pg-datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.pg-datos label{display:block;font-size:13px;font-weight:600;margin-bottom:3px}
+.pg-datos input,.pg-datos select{width:100%;box-sizing:border-box;padding:6px;border:1px solid var(--borde);border-radius:5px;font:inherit}
+

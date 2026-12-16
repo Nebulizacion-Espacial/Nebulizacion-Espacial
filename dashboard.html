@@ -60,6 +60,7 @@
       <div><label for="fDistrito">Distrito</label><select id="fDistrito"></select></div>
       <div><label for="fEess">Establecimiento</label><select id="fEess"></select></div>
       <div><label for="fVuelta">Vuelta</label><select id="fVuelta"></select></div>
+      <div><label for="fControl">Control de</label><select id="fControl"><option value="">Todos</option></select></div>
       <div class="filtros-botones">
         <button id="btnLimpiar" class="btn btn-claro">Limpiar filtros</button>
         <button id="btnExportar" class="btn btn-primario">Descargar consolidado</button>
@@ -134,6 +135,7 @@
           <div class="doble"><label for="ZONA">Zona, sector, manzanas u otra descripci&#243;n</label><input id="ZONA" placeholder="Ej. CERCO 2 - SECTOR III, OVITRAMPA 13"></div>
           <div><label for="VUELTA">Vuelta</label>
             <select id="VUELTA" required><option value="">Elegir</option><option>I</option><option>II</option><option>III</option><option>IV</option></select></div>
+          <div><label for="CONTROL_DE">Control de</label><select id="CONTROL_DE"><option value="">(sin dato)</option></select></div>
           <div><label for="FECHA_INICIO">Fecha de intervenci&#243;n (d&#237;a)</label><input type="date" id="FECHA_INICIO" required></div>
           <div id="cajaTermino" hidden><label for="FECHA_TERMINO">Fecha de t&#233;rmino</label><input type="date" id="FECHA_TERMINO" required></div>
         </div>
@@ -296,6 +298,7 @@
       <span class="pr-botones">
         <label class="btn btn-primario btn-mini" for="prArchivos" title="Excel Formato 11 de Aedes360 (puedes elegir varios). No se duplican.">&#8679; Subir Excel de Aedes360</label>
         <input type="file" id="prArchivos" accept=".xlsx,.xls" multiple hidden>
+        <button type="button" class="btn btn-primario btn-mini" id="pgAbrir" title="Copia la ventana Reportes de la intervencion de Aedes360 y pegala aqui">&#128203; Pegar desde Aedes360</button>
         <button type="button" class="btn btn-primario btn-mini" id="pcAbrir" title="Suma las planillas de Aedes360 por localidad, sector y vuelta y las pasa al Panel y al consolidado">&#10140; Pasar al consolidado</button>
         <button type="button" class="btn btn-claro btn-mini" id="vnAbrir" title="Une los nombres del mismo fumigador escritos de distintas formas">&#128101; Unir nombres <b id="vnCuenta" class="vn-badge"></b></button>
         <button type="button" class="btn btn-claro btn-mini" id="prDescargar">&#8681; Descargar Excel</button>
@@ -373,6 +376,32 @@
     </div>
   </div>
 
+  <!-- Pegar los reportes de una intervencion de Aedes360 (pegar-aedes.js) -->
+  <div id="pgModal" class="modal" hidden>
+    <div class="modal-caja">
+      <div class="modal-cab"><h2>Pegar reportes de Aedes360</h2><button class="btn btn-claro btn-mini" id="pgCerrar">Cerrar</button></div>
+      <ol class="pg-pasos">
+        <li>En Aedes360 abre <b>Reportes</b> de la intervenci&#243;n.</li>
+        <li>Haz <b>un clic sobre un nombre</b> dentro de esa ventana (sin arrastrar), luego <b>Ctrl+A</b> (selecciona toda la p&#225;gina) y <b>Ctrl+C</b>.</li>
+        <li>Vuelve aqu&#237; y pega en el cuadro con <b>Ctrl+V</b>. El sistema encuentra solo las filas de los reportes y de qu&#233; intervenci&#243;n son.</li>
+        <li>Revisa los datos de abajo y pulsa <b>Revisar y guardar</b>. Repite con la siguiente intervenci&#243;n.</li>
+      </ol>
+      <textarea id="pgTexto" rows="9" placeholder="Pega aqui (Ctrl+V)"></textarea>
+      <p id="pgEstado" class="pg-estado"></p>
+      <div class="pg-datos">
+        <div><label for="pgMotivo">Control de</label><select id="pgMotivo"><option value="CERCO">CERCO</option><option value="BROTE">BROTE</option></select></div>
+        <div><label for="pgLocalidad">Localidad</label><input id="pgLocalidad" list="pgLLoc" placeholder="MORALES"><datalist id="pgLLoc"></datalist></div>
+        <div><label for="pgSector">Sector</label><input id="pgSector" list="pgLSec" placeholder="SECTOR 4"><datalist id="pgLSec"></datalist></div>
+        <div><label for="pgPro">Viv. por vuelta</label><input id="pgPro" type="number" min="0" step="1"></div>
+        <div><label for="pgInsect">Insecticida</label><input id="pgInsect"></div>
+      </div>
+      <div class="botones">
+        <button type="button" class="btn btn-claro" id="pgCancelar">Cancelar</button>
+        <button type="button" class="btn btn-primario" id="pgSeguir" disabled>Revisar y guardar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Unir nombres del mismo fumigador (validaciones.js) -->
   <div id="vnModal" class="modal" hidden>
     <div class="modal-caja">
@@ -404,6 +433,7 @@
 <script src="script.js"></script>
 <script src="fumigadores-jefe.js"></script>
 <script src="produccion.js"></script>
+<script src="pegar-aedes.js"></script>
 <script src="pasar-consolidado.js"></script>
 <script src="validaciones.js"></script>
 </body>
